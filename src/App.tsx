@@ -116,15 +116,13 @@ interface AppDialogState {
   onConfirm: () => void
 }
 
-const SECONDARY_VIEWS = new Set<View>(['forecast'])
-
 const VIEWS: { id: View; label: string; icon: typeof CalendarCheck }[] = [
   { id: 'closing', label: 'Ciclo', icon: CalendarCheck },
   { id: 'planning', label: 'Planejar', icon: SlidersHorizontal },
   { id: 'cards', label: 'Cartões', icon: CreditCard },
   { id: 'investments', label: 'Patrimônio', icon: Landmark },
-  { id: 'history', label: 'Histórico', icon: History },
   { id: 'forecast', label: 'Futuro', icon: CalendarClock },
+  { id: 'history', label: 'Histórico', icon: History },
   { id: 'data', label: 'Dados', icon: ChartNoAxesCombined },
 ]
 
@@ -193,7 +191,6 @@ function TabBar({
       aria-label="Navegação principal"
     >
       {VIEWS.map(({ id, label, icon: Icon }) => {
-        const secondary = SECONDARY_VIEWS.has(id)
         const active = activeView === id
         return (
           <button
@@ -204,12 +201,10 @@ function TabBar({
             className={`inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-medium transition-[background-color,border-color,color,box-shadow] sm:text-sm ${
               active
                 ? 'border-primary-500/25 bg-primary-500/[0.12] text-primary-100 shadow-sm shadow-black/20'
-                : secondary
-                  ? 'border-transparent text-dark-text-muted/65 hover:bg-white/[0.025] hover:text-dark-text-muted'
-                  : 'border-transparent text-dark-text-muted hover:bg-white/[0.025] hover:text-dark-text'
+                : 'border-transparent text-dark-text-muted hover:bg-white/[0.025] hover:text-dark-text'
             }`}
           >
-            <Icon size={15} className={`shrink-0 ${secondary && !active ? 'opacity-70' : ''}`} />
+            <Icon size={15} className="shrink-0" />
             <span className="hidden whitespace-nowrap lg:inline">{label}</span>
             <span className="whitespace-nowrap lg:hidden">{label.split(' ')[0]}</span>
           </button>

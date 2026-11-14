@@ -12,9 +12,11 @@ Este documento descreve a base atual. Melhorias ainda não entregues estão em [
 | Planejar | Editar o plano da competência ativa ou consultar e criar cenários independentes com renda, descontos, custos, Desejos e aporte. Fixar a referência do plano real para comparação posterior. |
 | Cartões | Conferir/importar compras por ciclo, separar minha parte e confirmar faturas pagas pelo valor total. |
 | Patrimônio | Consultar e registrar posições, reserva, metas, bens, dívidas e livros de movimentos. |
-| Histórico | Consultar fechamentos, diferenças contra o plano, evolução e faturas antigas sem cartão identificado; acessar a correção dos registros. |
 | Futuro | Consultar projeção e premissas; agrupar metas e dividir entradas previstas entre elas; acompanhar ocorrências, registrar ou vincular fatos. |
+| Histórico | Consultar fechamentos, diferenças contra o plano, evolução e faturas antigas sem cartão identificado; acessar a correção dos registros. |
 | Dados | Filtrar registros e consultar a evolução das faturas por cartão e dos custos fixos em conta, por categoria ou custo. |
+
+A navegação segue a ordem da tabela, com o mesmo destaque visual para todas as abas. Os atalhos numéricos acompanham essa ordem: **5** abre Futuro e **6** abre Histórico.
 
 ## Configurações
 
