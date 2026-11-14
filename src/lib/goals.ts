@@ -297,3 +297,28 @@ export function summarizeGoals(
     }
   })
 }
+
+/** Ritmo em centavos, arredondado para cima para cobrir o objetivo no prazo. */
+export function goalMonthlySaving(goal: GoalSummary): number | null {
+  if (goal.remaining === null || goal.monthsLeft === null || goal.monthsLeft < 0 || goal.targetAmount <= 0) return null
+  return Math.ceil(Math.round(goal.remaining * 100) / (goal.monthsLeft + 1)) / 100
+}
+
+/** Soma necessidades individuais, sem usar a sobra de uma meta para cobrir outra. */
+export function summarizeGoalNeeds(goals: GoalSummary[]) {
+  const active = goals.filter((goal) => !goal.archivedAt)
+  const targets = active.filter((goal) => goal.targetAmount > 0)
+  const pending = targets.filter((goal) => goal.remaining === null || goal.remaining > 0)
+  const unpriced = targets.filter((goal) => goal.remaining === null).length
+  const withoutTarget = active.length - targets.length
+  const withoutDeadline = pending.filter((goal) => goal.monthsLeft === null).length
+  const overdue = pending.filter((goal) => goal.monthsLeft !== null && goal.monthsLeft < 0).length
+  return {
+    remaining: targets.reduce((sum, goal) => sum + Math.round((goal.remaining ?? 0) * 100), 0) / 100,
+    monthly: targets.reduce((sum, goal) => sum + Math.round((goalMonthlySaving(goal) ?? 0) * 100), 0) / 100,
+    unpriced, withoutTarget, withoutDeadline, overdue,
+    remainingPartial: unpriced > 0 || withoutTarget > 0,
+    monthlyPartial: unpriced > 0 || withoutTarget > 0 || withoutDeadline > 0 || overdue > 0,
+    hasPricedTargets: targets.some((goal) => goal.remaining !== null),
+  }
+}

@@ -5,7 +5,7 @@ import { GoalTargetEditor, GoalTargetFields, type GoalTargetDraft } from './Goal
 import { LedgerList, LedgerMoveForm } from './Ledger'
 import { EmptyState, Meter, Panel, PanelHeader, PrimaryButton, SecondaryButton, SegmentedControl, Tag } from './ui'
 import { formatCurrency, formatMonthKey, formatMonths, inputClass } from '../lib/format'
-import { holdingAllocationValue, isFullHoldingAllocation, INCLUSION_LABELS } from '../lib/goals'
+import { goalMonthlySaving, holdingAllocationValue, isFullHoldingAllocation, INCLUSION_LABELS, summarizeGoalNeeds } from '../lib/goals'
 import { usableHoldingValue } from '../lib/investments'
 import { useFinancasStore, useInvestmentsStore } from '../context/financasStore'
 import type { GoalInclusion, GoalKind, GoalSummary } from '../types'
@@ -128,6 +128,7 @@ function GoalRow({ goal }: { goal: GoalSummary }) {
   const foreign = !!goal.currency && goal.currency !== 'BRL'
   const lateBy = goal.monthsLeft !== null && goal.monthsLeft < 0 ? -goal.monthsLeft : 0
   const unavailable = goal.holdingAllocations.reduce((sum, item) => sum + item.unavailable, 0)
+  const monthlySaving = goalMonthlySaving(goal)
 
   return <div className="rounded-xl border border-dark-border/70 bg-dark-surface/40">
     <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]">
@@ -156,6 +157,7 @@ function GoalRow({ goal }: { goal: GoalSummary }) {
         {goal.targetAmount > 0 && goal.remaining !== null && <p className="mt-1 text-xs tabular-nums text-dark-text-secondary">
           Falta {foreign ? `${formatCurrency(goal.remainingInTargetCurrency, goal.currency)} ≈ ` : ''}{formatCurrency(goal.remaining)}
         </p>}
+        {!goal.archivedAt && monthlySaving !== null && monthlySaving > 0 && <p className="mt-1 text-xs tabular-nums text-dark-text-secondary">Guardar {formatCurrency(monthlySaving)}/mês</p>}
       </div>
       <ChevronDown size={15} className={`shrink-0 text-dark-text-muted transition-transform ${expanded ? 'rotate-180' : ''}`} />
     </button>
@@ -180,10 +182,9 @@ function GoalRow({ goal }: { goal: GoalSummary }) {
 
       {unavailable > 0 && <p className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{formatCurrency(unavailable)} deixou de estar coberto porque o saldo de uma posição caiu. Ajuste a destinação acima.</p>}
 
-      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-md bg-dark-input/60 px-2.5 py-2"><span className="block text-dark-text-muted">{kind === 'funding' ? 'Em posições' : 'Valor medido'}</span><strong className="tabular-nums text-dark-text">{formatCurrency(kind === 'funding' ? goal.allocatedBalance : goal.trackingBalance)}</strong></div>
         <div className="rounded-md bg-dark-input/60 px-2.5 py-2"><span className="block text-dark-text-muted">Sem posição</span><strong className="tabular-nums text-dark-text">{formatCurrency(goal.ownBalance)}</strong></div>
-        {!goal.isComplete && goal.suggestedMonthly !== null && goal.suggestedMonthly > 0 && <div className="col-span-2 rounded-md bg-dark-input/60 px-2.5 py-2 sm:col-span-1"><span className="block text-dark-text-muted">Ritmo sugerido{foreign ? ' · câmbio atual' : ''}</span><strong className="tabular-nums text-dark-text">{formatCurrency(goal.suggestedMonthly)}/mês</strong></div>}
       </div>
 
       {kind === 'funding' && <details className="rounded-lg border border-dark-border/60 bg-dark-input/25 p-3">
@@ -223,6 +224,7 @@ function GoalRow({ goal }: { goal: GoalSummary }) {
 
 export function GoalsSection() {
   const { goals, addGoal, summary } = useInvestmentsStore()
+  const { activeCycle } = useFinancasStore()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<GoalKind>('funding')
   const [name, setName] = useState('')
@@ -247,15 +249,30 @@ export function GoalsSection() {
   }
   const activeGoals = goals.filter((goal) => !goal.archivedAt)
   const archivedGoals = goals.filter((goal) => goal.archivedAt)
-  const allocated = activeGoals.filter((goal) => goal.kind === 'funding').reduce((sum, goal) => sum + goal.current, 0)
+  const needs = summarizeGoalNeeds(goals)
 
   return <Panel>
     <PanelHeader
       title="Metas"
       icon={<Flag size={16} />}
-      description="Defina um objetivo e ligue-o ao dinheiro exato que está em CDBs, ETFs ou caixinhas. Indicadores patrimoniais ficam separados."
-      actions={<><span className="hidden text-sm font-semibold tabular-nums text-dark-text sm:inline">{formatCurrency(allocated)} destinado</span><SecondaryButton onClick={() => setOpen((prev) => !prev)}><Plus size={14} /> Nova meta</SecondaryButton></>}
+      description="Acompanhe quanto falta e quanto guardar por mês para cumprir o prazo de cada meta."
+      actions={<SecondaryButton onClick={() => setOpen((prev) => !prev)}><Plus size={14} /> Nova meta</SecondaryButton>}
     />
+
+    {activeGoals.length > 0 && <div className="mt-4 rounded-xl border border-dark-border/70 bg-dark-input/35 p-4">
+      <dl className="grid grid-cols-2 gap-6">
+        <div><dt className="text-xs text-dark-text-muted">Total que falta{needs.remainingPartial ? ' · parcial' : ''}</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-dark-text">{needs.hasPricedTargets ? formatCurrency(needs.remaining) : 'A definir'}</dd></div>
+        <div><dt className="text-xs text-dark-text-muted">Guardar por mês{needs.monthlyPartial ? ' · parcial' : ''}</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-dark-text">{needs.hasPricedTargets && (!needs.monthlyPartial || needs.monthly > 0) ? formatCurrency(needs.monthly) : 'A definir'}</dd></div>
+      </dl>
+      <p className="mt-3 text-xs leading-relaxed text-dark-text-secondary">Soma das necessidades de cada meta, incluindo indicadores. Ritmo a partir de {formatMonthKey(activeCycle.month)} até cada prazo, incluindo o mês final; diminui conforme as metas são cumpridas.</p>
+      <p className="mt-1 text-xs leading-relaxed text-dark-text-muted">Sem antecipar rendimentos ou entradas previstas. Metas em moeda estrangeira usam o câmbio e a margem configurados.</p>
+      {needs.monthlyPartial && <p className="mt-2 text-xs leading-relaxed text-amber-200">{[
+        needs.unpriced > 0 ? `${needs.unpriced} meta(s) sem cotação: falta e ritmo pendentes` : '',
+        needs.withoutTarget > 0 ? `${needs.withoutTarget} meta(s) sem valor-alvo: fora dos totais` : '',
+        needs.withoutDeadline > 0 ? `${needs.withoutDeadline} meta(s) sem prazo: fora do ritmo mensal` : '',
+        needs.overdue > 0 ? `${needs.overdue} meta(s) com prazo vencido: falta incluída no total, revise o prazo para calcular o ritmo` : '',
+      ].filter(Boolean).join(' · ')}.</p>}
+    </div>}
 
     {open && <div className="mt-4 space-y-3 rounded-xl border border-dark-border bg-dark-surface/60 p-4">
       <SegmentedControl options={[{ value: 'funding' as const, label: 'Objetivo com dinheiro' }, { value: 'tracking' as const, label: 'Indicador patrimonial' }]} value={kind} onChange={selectKind} />
