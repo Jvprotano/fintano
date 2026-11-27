@@ -1,4 +1,5 @@
-import type { FinanceScenario, MonthlyActuals } from '../types'
+import type { Debt, FinanceScenario, MonthlyActuals } from '../types'
+import type { ActiveCycle } from '../lib/activeCycle'
 import { planAsScenario, planFromTemplate, type MonthlyPlan } from '../lib/monthlyPlans'
 import { nowIso, uid } from '../lib/shared'
 import type { RepositoryDocument } from './repository'
@@ -44,4 +45,49 @@ export function savePlanScenarioInDocument(document: RepositoryDocument, input: 
       return { ...planFromTemplate(plan.month, saved), id: plan.id, createdAt: plan.createdAt, updatedAt: now }
     }) : plans,
   } }
+}
+
+export function fixPlanInDocument(
+  document: RepositoryDocument,
+  month: string,
+  source?: Pick<FinanceScenario, 'id' | 'updatedAt'>,
+): RepositoryDocument {
+  const { collections } = document
+  const plans = collections.monthlyPlans as MonthlyPlan[] ?? []
+  const history = collections.history as { month: string }[] ?? []
+  const current = plans.find((plan) => plan.month === month)
+  if (!current || history.some((row) => row.month === month)) throw new Error('O ciclo precisa estar aberto para fixar o plano.')
+  if (current.fixedReference) throw new Error('O ciclo já tem um plano fixado.')
+
+  let plan = current
+  if (source) {
+    const activeCycle = collections.activeCycle as ActiveCycle | undefined
+    const scenarios = collections.scenarios as FinanceScenario[] ?? []
+    const saved = scenarios.find((scenario) => scenario.id === source.id && scenario.updatedAt === source.updatedAt)
+    if (activeCycle?.month !== month || !saved) throw new Error('O ciclo ou o cenário mudou. Reabra a revisão.')
+
+    const next = planFromTemplate(month, saved)
+    const actuals = (collections.actuals as MonthlyActuals[] ?? []).find((row) => row.month === month)
+    const paidCostChanged = Object.keys(actuals?.costs ?? {}).some((id) => {
+      const cost = next.costs.find((item) => item.id === id)
+      return cost?.paidWith === 'card' || (!cost && current.costs.some((item) => item.id === id))
+    })
+    const paidWantChanged = Object.keys(actuals?.wants ?? {}).some((id) => {
+      const want = next.wants.find((item) => item.id === id)
+      return want ? want.paidWith !== 'account' : current.wants.some((item) => item.id === id)
+    })
+    if (paidCostChanged || paidWantChanged) {
+      throw new Error('O cenário remove ou muda a forma de pagamento de itens já registrados neste ciclo. Ajuste esses itens no cenário antes de fixar.')
+    }
+    const debts = collections.debts as Debt[] ?? []
+    const linkedCostRemoved = debts.some((debt) => debt.balance > 0 && debt.linkedCostId &&
+      current.costs.some((item) => item.id === debt.linkedCostId && !item.archivedAt) &&
+      !next.costs.some((item) => item.id === debt.linkedCostId && !item.archivedAt))
+    if (linkedCostRemoved) throw new Error('O cenário precisa manter os custos vinculados a dívidas em aberto.')
+
+    plan = { ...next, id: current.id, createdAt: current.createdAt, customized: true }
+  }
+
+  const fixed = { ...plan, fixedReference: { fixedAt: nowIso(), scenario: structuredClone(planAsScenario(plan)) } }
+  return { ...document, collections: { ...collections, monthlyPlans: plans.map((row) => row === current ? fixed : row) } }
 }

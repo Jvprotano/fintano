@@ -39,7 +39,12 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
 
   return <PlanningContext.Provider value={{ selectedId, select, scenarios,
     hasChanges: !!selectedId && !!drafts[selectedId], pendingScenarioIds, discard: clearDraft,
-    saved: (id) => { clearDraft(); select(id) },
+    saved: (id) => {
+      if (selectedId) {
+        clearDraft()
+        select(id)
+      }
+    },
     createVariation: (name) => {
       if (!name.trim()) return false
       const result = scenarios.saveCurrentPlanAsScenario({ name: name.trim(), useForNextCycles: false,

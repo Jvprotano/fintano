@@ -27,7 +27,7 @@ export function SavePlanScenario() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-dark-text-muted">{workspace.selectedId
         ? 'Salve as alterações para guardar este cenário. Ao trocar de consulta, seu rascunho continua disponível nesta sessão.'
-        : 'Atual salva o plano do ciclo automaticamente. Para experimentar sem alterá-lo, use o seletor Atual → Criar variação.'}</p>
+        : 'As edições do plano do ciclo são salvas automaticamente. Para simular, use Criar variação no seletor de planejamento.'}</p>
       <SecondaryButton onClick={() => {
         setOpen(!open)
         setTargetId(workspace.selectedId ?? scenarios.recurringTemplateId)

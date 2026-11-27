@@ -54,7 +54,7 @@ export function ScenarioSwitcher({ onGoToPlanning }: { onGoToPlanning: () => voi
         className="flex h-10 items-center gap-2 rounded-xl border border-dark-border bg-dark-surface/80 px-3 text-sm font-medium text-dark-text shadow-sm shadow-black/15 transition-colors hover:border-dark-text-muted/40 hover:bg-dark-hover"
       >
         <Layers3 size={14} className="text-dark-text-muted" />
-        <span className="max-w-48 truncate">Planejar · {workspace.selectedId ? workspace.scenarios.activeScenarioAll.name : 'Atual'}</span>
+        <span className="max-w-48 truncate">{workspace.selectedId ? `Cenário · ${workspace.scenarios.activeScenarioAll.name}` : 'Planejar · Plano do ciclo'}</span>
         <ChevronDown
           size={14}
           className={`text-dark-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
@@ -68,7 +68,7 @@ export function ScenarioSwitcher({ onGoToPlanning }: { onGoToPlanning: () => voi
           </p>
           <button type="button" onClick={() => { workspace.select(null); setOpen(false); onGoToPlanning() }}
             className={`m-1.5 block w-[calc(100%-0.75rem)] rounded-lg px-2 py-2 text-left text-sm ${!workspace.selectedId ? 'bg-primary-500/10 text-primary-300' : 'text-dark-text hover:bg-dark-hover'}`}>
-            <span className="block font-medium">Atual · plano do ciclo</span>
+            <span className="block font-medium">Plano do ciclo</span>
             <span className="text-xs text-dark-text-muted">Usado no Ciclo e nas projeções</span>
           </button>
           <p className="px-3 pt-3 text-xs font-semibold text-dark-text-secondary">Cenários salvos</p>
@@ -190,7 +190,7 @@ export function ScenarioSwitcher({ onGoToPlanning }: { onGoToPlanning: () => voi
               setCreating(false); setNewName(''); setRemoveError(''); setOpen(false); onGoToPlanning()
             }}>
               <label className="app-form-label">Nome da variação<input className="app-field mt-1.5 w-full px-3 py-2" placeholder="Ex.: IDEAL" value={newName} onChange={(event) => setNewName(event.target.value)} autoFocus /></label>
-              <p className="text-xs text-dark-text-muted">Cópia de {workspace.selectedId ? workspace.scenarios.activeScenarioAll.name : 'Atual · plano do ciclo'}, com renda, custos, Desejos e aportes.</p>
+              <p className="text-xs text-dark-text-muted">Cópia de {workspace.selectedId ? workspace.scenarios.activeScenarioAll.name : `plano de ${formatMonthKey(currentPlan.month)}`}, com renda, custos, Desejos e aportes.</p>
               <div className="flex gap-2"><PrimaryButton type="submit" disabled={!newName.trim()}>Criar cenário</PrimaryButton><SecondaryButton onClick={() => setCreating(false)}>Cancelar</SecondaryButton></div>
             </form> : <SecondaryButton className="w-full" onClick={() => { setCreating(true); setRemoveError('') }}><Plus size={14} /> Criar variação</SecondaryButton>}
           </div>

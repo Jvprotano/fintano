@@ -106,7 +106,7 @@ describe('cenários consultáveis em Planejar', () => {
 
   it('abre IDEAL na interface, salva seus valores e retorna ao salário real pelo seletor', () => {
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Planejar · Atual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Planejar · Plano do ciclo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Criar variação' }))
     fireEvent.change(screen.getByLabelText('Nome da variação'), { target: { value: 'IDEAL' } })
     fireEvent.click(screen.getByRole('button', { name: 'Criar cenário' }))
@@ -117,11 +117,45 @@ describe('cenários consultáveis em Planejar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revisar gravação' }))
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Salvar cenário' }))
     expect(screen.queryByRole('button', { name: 'Descartar alterações' })).toBe(null)
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao Atual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao plano do ciclo' }))
     expect((screen.getByLabelText('Salário mensal planejado') as HTMLInputElement).value).toBe('5.000,00')
-    fireEvent.click(screen.getByRole('button', { name: 'Planejar · Atual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Planejar · Plano do ciclo' }))
     fireEvent.click(screen.getByRole('button', { name: /IDEAL.*renda/ }))
     expect((screen.getByLabelText('Salário mensal planejado') as HTMLInputElement).value).toBe('9.000,00')
     expect(screen.queryByRole('button', { name: 'Fixar plano do ciclo' })).toBe(null)
+  }, 15000)
+
+  it('salva o plano sem sair dele e só adota o cenário Atual após revisar e fixar', () => {
+    render(<App />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Planejar' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar plano como cenário' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar gravação' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Salvar cenário' }))
+    expect(screen.queryByRole('button', { name: 'Voltar ao plano do ciclo' })).toBe(null)
+    expect(screen.getByRole('button', { name: 'Fixar plano do ciclo' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Salário mensal planejado'), { target: { value: '600000' } })
+    const before = readRepositoryDocument().collections
+    fireEvent.click(screen.getByRole('button', { name: 'Planejar · Plano do ciclo' }))
+    fireEvent.click(screen.getByRole('button', { name: /Atual.*renda/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar para usar e fixar' }))
+    const review = screen.getByRole('alertdialog')
+    expect(review.textContent).toContain('nov/26')
+    expect(readRepositoryDocument().collections).toEqual(before)
+    fireEvent.click(within(review).getByRole('button', { name: 'Usar e fixar neste ciclo' }))
+    expect(screen.queryByRole('button', { name: 'Voltar ao plano do ciclo' })).toBe(null)
+    expect((screen.getByLabelText('Salário mensal planejado') as HTMLInputElement).value).toBe('5.000,00')
+    const { monthlyPlans, ...otherCollections } = readRepositoryDocument().collections
+    const { monthlyPlans: beforePlans, ...beforeOther } = before
+    expect(otherCollections).toEqual(beforeOther)
+    expect(monthlyPlans).toEqual([expect.objectContaining({
+      id: (beforePlans as { id: string }[])[0].id,
+      month: '2026-11', customized: true, salaryNet: 5000,
+      fixedReference: { fixedAt: expect.any(String), scenario: expect.objectContaining({ salaryNet: 5000 }) },
+    })])
+    fireEvent.change(screen.getByLabelText('Salário mensal planejado'), { target: { value: '610000' } })
+    expect(readRepositoryDocument().collections.monthlyPlans).toEqual([expect.objectContaining({
+      salaryNet: 6100,
+      fixedReference: { fixedAt: expect.any(String), scenario: expect.objectContaining({ salaryNet: 5000 }) },
+    })])
   }, 15000)
 })

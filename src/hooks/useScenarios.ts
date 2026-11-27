@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { readRepositoryDocument, useRepositoryState } from '../data/repository'
 import { runRepositoryCommand } from '../data/repositoryCommand'
 import { deleteUnusedCatalog } from '../data/catalogDeletion'
-import { savePlanScenarioInDocument, type SavePlanScenarioInput } from '../data/planScenarioCommand'
+import { fixPlanInDocument, savePlanScenarioInDocument, type SavePlanScenarioInput } from '../data/planScenarioCommand'
 import type {
   CostCategory,
   CostItem,
@@ -134,21 +134,14 @@ export function useScenarios(activeCycleMonth = monthKey(), editor?: ScenarioDra
   )
 
   const fixCurrentPlan = useCallback((expectedRevision?: string | null) =>
-    runRepositoryCommand({ id: uid(), expectedRevision, apply: (document) => {
-      const plans = Array.isArray(document.collections.monthlyPlans)
-        ? document.collections.monthlyPlans as MonthlyPlan[] : []
-      const plan = plans.find((item) => item.month === activeCycleMonth)
-      const history = Array.isArray(document.collections.history)
-        ? document.collections.history as { month: string }[] : []
-      if (!plan || plan.fixedReference || history.some((item) => item.month === plan.month)) return null
-      const fixedAt = nowIso()
-      return { ...document, collections: { ...document.collections,
-        monthlyPlans: plans.map((item) => item.id === plan.id ? { ...item,
-          fixedReference: { fixedAt, scenario: structuredClone(planAsScenario(plan)) },
-        } : item),
-      } }
-    } }).ok,
-  [activeCycleMonth])
+    runRepositoryCommand({ id: uid(), expectedRevision,
+      apply: (document) => fixPlanInDocument(document, activeCycleMonth),
+    }).ok, [activeCycleMonth])
+
+  const useAndFixScenario = useCallback((source: Pick<FinanceScenario, 'id' | 'updatedAt'>, expectedRevision: string | null) =>
+    runRepositoryCommand({ id: uid(), expectedRevision,
+      apply: (document) => fixPlanInDocument(document, activeCycleMonth, source),
+    }), [activeCycleMonth])
 
   const saveCurrentPlanAsScenario = useCallback((input: Omit<SavePlanScenarioInput, 'month'>, expectedRevision?: string | null) =>
     runRepositoryCommand({ id: uid(), expectedRevision,
@@ -601,6 +594,7 @@ export function useScenarios(activeCycleMonth = monthKey(), editor?: ScenarioDra
     monthlyPlans,
     currentPlan,
     fixCurrentPlan,
+    useAndFixScenario,
     activeScenario,
     activeScenarioAll,
     activeScenarioId: activeId,

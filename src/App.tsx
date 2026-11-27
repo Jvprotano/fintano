@@ -44,7 +44,7 @@ import { CyclePlanReference } from './components/CyclePlanReference'
 import { SavePlanScenario } from './components/SavePlanScenario'
 import { CycleIndicator } from './components/CycleIndicator'
 import { ConfirmationDialog, SecondaryButton } from './components/ui'
-import { formatCurrency, formatDate } from './lib/format'
+import { formatCurrency, formatDate, formatMonthKey } from './lib/format'
 import type { BackupInspection } from './data/backupSchemaV7'
 import {
   backupFinancialTotals,
@@ -66,7 +66,7 @@ function PlanningBalance() {
   return <div className="rounded-xl border border-dark-border bg-dark-card/85 px-4 py-3">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div>
-        <p className="text-xs uppercase tracking-wider text-dark-text-muted">{selectedId ? `Cenário · ${scenarios.activeScenarioAll.name}` : 'Atual · plano do ciclo'}</p>
+        <p className="text-xs uppercase tracking-wider text-dark-text-muted">{selectedId ? `Cenário · ${scenarios.activeScenarioAll.name}` : `Plano do ciclo · ${formatMonthKey(scenarios.currentPlan.month)}`}</p>
         {selectedId && <p className="mt-1 text-sm text-dark-text-secondary">Simulação independente · {hasChanges ? 'alterações por salvar' : 'cenário salvo'}.</p>}
         <p className="mt-1 text-xs text-dark-text-muted">Saldo após o plano: renda em conta planejada menos contas, Desejos e aporte direto.</p>
       </div>
@@ -77,11 +77,11 @@ function PlanningBalance() {
     <p className="mt-2 text-xs tabular-nums text-dark-text-muted">
       {formatCurrency(paycheckInAccount)} − {formatCurrency(totalCosts)} contas − {formatCurrency(totalWantsAmount)} Desejos − {formatCurrency(directInvestmentTarget)} aporte
     </p>
-    {selectedId ? <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-xs text-dark-text-muted">Renda, custos, Desejos e aportes deste cenário. O Ciclo continua usando o plano Atual.</p>
-      <div className="flex shrink-0 gap-2">{hasChanges && <SecondaryButton onClick={discard}>Descartar alterações</SecondaryButton>}
-        <SecondaryButton onClick={() => select(null)}>Voltar ao Atual</SecondaryButton></div>
-    </div> : <div className="mt-3"><CyclePlanReference /></div>}
+    {selectedId && <div className="mt-3 flex flex-wrap gap-2">
+      <SecondaryButton onClick={() => select(null)}>Voltar ao plano do ciclo</SecondaryButton>
+      {hasChanges && <SecondaryButton onClick={discard}>Descartar alterações</SecondaryButton>}
+    </div>}
+    <div className="mt-3"><CyclePlanReference /></div>
     <SavePlanScenario />
   </div>
 }
@@ -341,7 +341,7 @@ function ViewIntro({ view }: { view: View }) {
 }
 
 function AppShell() {
-  const { selectedId: planningScenarioId } = usePlanningWorkspace()
+  const { selectedId: planningScenarioId, select: selectPlanningScenario } = usePlanningWorkspace()
   const importInputRef = useRef<HTMLInputElement>(null)
   const [activeView, setActiveView] = useState<View>('closing')
   const [settingsReturnView, setSettingsReturnView] = useState<View>('closing')
@@ -551,7 +551,7 @@ function AppShell() {
         {activeView === 'closing' && (
           <ClosingView
             onGoToCards={() => setActiveView('cards')}
-            onGoToPlanning={() => setActiveView('planning')}
+            onGoToPlanning={() => { selectPlanningScenario(null); setActiveView('planning') }}
           />
         )}
 
