@@ -45,7 +45,7 @@ it('mantém parcela paga no ciclo, impede reimportação e paga só o outro cart
   expect(applyCardImport(review, repositoryRevision()).ok).toBe(false)
   act(() => expect(app.result.current.cards.addEntry({ accountId: 'x', cardName: 'X', dueMonth: '2026-12', cycle: 'next', description: 'Nova compra', purchaseDate: '07/10', amount: 50, personalAmount: 50, remainingAmount: 0 })).toBe(true))
   expect(rows().filter((entry) => entry.description === 'Nova compra')).toMatchObject([{ cycle: 'next', dueMonth: '2026-12' }])
-  expect(pendingCardInvoices(app.result.current.cards.entries, app.result.current.cards.paidInvoices, app.result.current.cards.accounts, '2026-11')).toMatchObject([{ accountId: 'y', total: 200, known: true }])
+  expect(pendingCardInvoices(app.result.current.cards.entries, app.result.current.cards.paidInvoices, app.result.current.cards.accounts, '2026-11')).toMatchObject([{ accountId: 'y', total: 200 }])
   const stale = repositoryRevision()
   act(() => app.result.current.cards.setSettings({ ...app.result.current.cards.settings, personalSpendingLimit: 2000 }))
   act(() => expect(app.result.current.closeCurrentMonth('2026-10', '', { payInvoice: true, expectedRevision: stale }).ok).toBe(false))
@@ -69,7 +69,7 @@ it('mantém parcela paga no ciclo, impede reimportação e paga só o outro cart
   reopened.unmount()
 })
 
-it('paga dois cartões juntos, carrega crédito excedente uma vez e não fecha com fatura anterior desconhecida', () => {
+it('paga dois cartões juntos, carrega crédito excedente uma vez e pula faturas vazias', () => {
   seed()
   const app = renderHook(() => useFinancas())
   act(() => expect(app.result.current.cards.addEntry({ accountId: 'x', cardName: 'X', dueMonth: '2026-11', cycle: 'current', description: 'Crédito', purchaseDate: '07/10', amount: 120, personalAmount: 120, remainingAmount: 0, entryType: 'invoiceCredit', creditSource: 'reward' })).toBe(true))
@@ -83,13 +83,25 @@ it('paga dois cartões juntos, carrega crédito excedente uma vez e não fecha c
   const doc = readRepositoryDocument()
   ;(doc.collections.cardAccounts as CreditCardAccount[])[1].currentDueMonth = '2026-10'
   ;(doc.collections.cardAccounts as CreditCardAccount[])[1].confirmedEmptyDueMonths = []
+  ;(doc.collections.cardAccounts as CreditCardAccount[]).push({ id: 'z', name: 'Z', currentDueMonth: '2026-11', closingDay: 0, dueDay: 0, limit: 0 })
+  const entries = doc.collections.cardEntries as CreditCardEntry[]
+  entries.push({ ...entries[0], id: 'parcela-z', accountId: 'z', cardName: 'Z', cycle: 'next',
+    dueMonth: '2026-12', spendingMonth: '2026-11', installmentTotal: 2, remainingAmount: 100 })
   writeRepositoryDocument(doc)
-  const blocked = renderHook(() => useFinancas())
-  act(() => expect(blocked.result.current.closeCurrentMonth('2026-10', '', { payInvoice: true }).ok).toBe(false))
-  expect(blocked.result.current.activeCycle.month).toBe('2026-10')
-  expect(readRepositoryDocument().collections.history ?? []).toHaveLength(0)
-  expect(blocked.result.current.cards.paidInvoices).toHaveLength(0)
-  blocked.unmount()
+  const withEmptyInvoices = renderHook(() => useFinancas())
+  expect(withEmptyInvoices.result.current.nextCycleAllocation).toMatchObject({ invoice: 300, invoiceKnown: true })
+  act(() => expect(withEmptyInvoices.result.current.closeCurrentMonth('2026-10', '', { payInvoice: true }).ok).toBe(true))
+  expect(withEmptyInvoices.result.current.activeCycle.month).toBe('2026-11')
+  expect(withEmptyInvoices.result.current.cards.paidInvoices.map(({ accountId, dueMonth, total }) => ({ accountId, dueMonth, total }))).toEqual([
+    { accountId: 'x', dueMonth: '2026-11', total: 100 },
+    { accountId: 'y', dueMonth: '2026-11', total: 200 },
+  ])
+  expect(withEmptyInvoices.result.current.cards.accounts.find((account) => account.id === 'z')?.currentDueMonth).toBe('2026-12')
+  expect(withEmptyInvoices.result.current.cards.entries.filter((entry) => entry.accountId === 'z')).toMatchObject([
+    { dueMonth: '2026-12', installmentCurrent: 1, cycle: 'current' },
+    { dueMonth: '2027-01', installmentCurrent: 2, cycle: 'next' },
+  ])
+  withEmptyInvoices.unmount()
 })
 
 it('confere o crédito que passa de uma fatura anterior para a do ciclo no pagamento conjunto', () => {
@@ -112,7 +124,15 @@ it('confere o crédito que passa de uma fatura anterior para a do ciclo no pagam
 
 it('confere os controles de pagamento, nova compra e fechamento sem alterar a consulta deste ciclo', () => {
   seed()
+  const doc = readRepositoryDocument()
+  const accounts = doc.collections.cardAccounts as CreditCardAccount[]
+  accounts[0].currentDueMonth = '2026-10'
+  accounts.push({ id: 'z', name: 'Z', currentDueMonth: '2026-11', closingDay: 0, dueDay: 0, limit: 0 })
+  writeRepositoryDocument(doc)
   const { container } = render(<FinancasProvider><CreditCardManager onOpenSettings={() => {}} /><ClosingView onGoToCards={() => {}} onGoToPlanning={() => {}} /></FinancasProvider>)
+  const emptyCard = screen.getByRole('heading', { name: 'Z' }).closest('section')!
+  expect(emptyCard.textContent).toContain('0 lançamentos')
+  expect(within(emptyCard).queryByRole('button')).toBeNull()
   const card = screen.getByRole('heading', { name: 'X' }).closest('section')!
   fireEvent.click(within(card).getByRole('button', { name: 'Confirmar pagamento' }))
   fireEvent.click(within(card).getAllByRole('button', { name: 'Confirmar pagamento' }).at(-1)!)

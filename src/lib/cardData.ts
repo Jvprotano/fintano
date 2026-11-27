@@ -64,6 +64,9 @@ export function buildCardDataInvoices(
     for (const month of account.confirmedEmptyDueMonths ?? []) {
       if (month <= through && !groups.has(month)) groups.set(month, [])
     }
+    if (!groups.has(through) && !paidInvoices.some((invoice) => invoice.dueMonth === through && !invoice.accountId)) {
+      groups.set(through, [])
+    }
     for (const [dueMonth, rows] of includeOpen ? groups : []) {
       const totals = summarizeInvoiceEntries(rows)
       invoices.set(`${account.id}:${dueMonth}`, {

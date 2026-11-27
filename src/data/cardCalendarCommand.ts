@@ -110,12 +110,11 @@ export function reviewCardCalendar(document: RepositoryDocument, draft: CardCale
   }]
   // As chaves de repetição acompanham o mês corrigido: a antiga paga de novembro
   // não pode fazer o novo pagamento de novembro parecer já executado.
-  const appliedOperations = document.appliedOperations?.map((id) => {
-    for (const prefix of [`confirm-empty-invoice:${account.id}:`, ...(draft.includePaidInvoices ? [`pay-invoice:${account.id}:`] : [])]) {
-      if (id.startsWith(prefix) && monthValid(id.slice(prefix.length))) return prefix + addMonths(id.slice(prefix.length), delta)
-    }
-    return id
-  })
+  const paymentPrefix = `pay-invoice:${account.id}:`
+  const appliedOperations = draft.includePaidInvoices ? document.appliedOperations?.map((id) => {
+    const month = id.slice(paymentPrefix.length)
+    return id.startsWith(paymentPrefix) && monthValid(month) ? paymentPrefix + addMonths(month, delta) : id
+  }) : document.appliedOperations
   const next: RepositoryDocument = { ...document, appliedOperations, collections: { ...document.collections,
     cardAccounts: accounts.map((row) => row.id === account.id ? revisedAccount : row), cardEntries: revisedEntries, cardPaidInvoices: paidWithCashAdjustments,
     history: history.map((snapshot) => revisedMonths.has(snapshot.month) ? { ...snapshot, corrections: [...snapshot.corrections ?? [], correction] } : snapshot),

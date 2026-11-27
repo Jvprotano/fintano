@@ -392,7 +392,7 @@ function resolveInvoice(input: {
     }
   }
 
-  return { dueMonth, total: null, personalTotal: 0, paid: false, amountKnown: false }
+  return { dueMonth, total: 0, personalTotal: 0, paid: false, amountKnown: true }
 }
 
 /**
@@ -428,6 +428,7 @@ export function calculateCardCycleAccounting(input: {
       let personalTotal = 0
       let amountKnown = true
       let paidCount = 0
+      let hasOpenEntries = false
       const missingInvoices: NonNullable<CycleInvoiceCash['missingInvoices']> = []
       for (const account of input.accounts!) {
         const month = byCalendar ? cardDueMonthForCycle(account, cycleMonth) : cycleMonth
@@ -440,20 +441,9 @@ export function calculateCardCycleAccounting(input: {
           paidCount++
           continue
         }
-        const openMonth = account.currentDueMonth ?? currentDueMonth
         const accountEntries = entries.filter((entry) => entry.accountId === account.id && entry.dueMonth === month)
-        if (month !== openMonth && month !== addMonths(openMonth, 1) &&
-          accountEntries.length === 0 && !account.confirmedEmptyDueMonths?.includes(month)) {
-          // Faturas legadas agregadas não permitem inferir a parte de cada cartão.
-          amountKnown = false
-          missingInvoices.push({ accountId: account.id, dueMonth: month })
-          continue
-        }
-        if (accountEntries.length === 0 && !account.confirmedEmptyDueMonths?.includes(month)) {
-          amountKnown = false
-          missingInvoices.push({ accountId: account.id, dueMonth: month })
-          continue
-        }
+        if (!accountEntries.length) continue
+        hasOpenEntries = true
         const statement = summarizeInvoiceEntries(accountEntries)
         total += statement.total
         personalTotal += statement.personalTotal
@@ -465,12 +455,11 @@ export function calculateCardCycleAccounting(input: {
         return legacyInvoiceCash(legacy, entries, paidInvoices)
       }
       return { dueMonth: month, dueMonths, total: amountKnown ? total : null, personalTotal,
-        paid: paidCount === input.accounts!.length, amountKnown, missingInvoices }
+        paid: paidCount > 0 && !hasOpenEntries, amountKnown, missingInvoices }
     }
     const spendingMonth = activeCycleMonth
     const dueMonth = addMonths(spendingMonth, 1)
     const rows: CardMonthSpending[] = []
-    let known = true
     for (const account of input.accounts) {
       const accountDueMonth = cardDueMonthForCycle(account, spendingMonth)
       const snapshot = paidInvoices.find((item) => item.accountId === account.id && item.dueMonth === accountDueMonth)
@@ -480,9 +469,8 @@ export function calculateCardCycleAccounting(input: {
         continue
       }
       const openMonth = account.currentDueMonth ?? currentDueMonth
-      if (accountDueMonth !== openMonth && accountDueMonth !== addMonths(openMonth, 1)) { known = false; continue }
       const matching = entries.filter((entry) => entry.accountId === account.id && entry.dueMonth === accountDueMonth)
-      if (matching.length === 0 && !account.confirmedEmptyDueMonths?.includes(accountDueMonth)) known = false
+      if (!matching.length) continue
       const sourceCycle = accountDueMonth === openMonth ? 'current' : 'next'
       rows.push(summarizeEntriesForMonth(matching.map((entry) => ({ ...entry, cycle: sourceCycle })), sourceCycle,
         spendingMonth, accountDueMonth, openMonth))
@@ -497,7 +485,7 @@ export function calculateCardCycleAccounting(input: {
           spentPersonalTotal: rows.reduce((sum, row) => sum + row.spentPersonalTotal, 0),
           duePersonalTotal: rows.reduce((sum, row) => sum + row.duePersonalTotal, 0),
           personalByArea, unclassifiedPersonal: rows.reduce((sum, row) => sum + row.unclassifiedPersonal, 0),
-          paid: rows.length > 0 && rows.every((row) => row.paid), amountKnown: known }
+          paid: rows.length > 0 && rows.every((row) => row.paid), amountKnown: true }
     return { invoiceThisCycle: dueFor(activeCycleMonth),
       invoiceFormedByCycle: dueFor(activeCycleMonth, true), spendingThisCycle }
   }
@@ -552,7 +540,7 @@ export function calculateCardCycleAccounting(input: {
           personalByArea: emptyAreaMap(),
           unclassifiedPersonal: 0,
           paid: false,
-          amountKnown: false,
+          amountKnown: true,
         }
   }
 

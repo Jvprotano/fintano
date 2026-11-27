@@ -48,13 +48,13 @@ it('exporta consultas reconciliadas, desconhecidos, zero explícito, terceiros e
   expect(JSON.stringify(readRepositoryDocument())).toBe(before)
 })
 
-it('não transforma salário confirmado em zero em ausência nem próxima fatura desconhecida em zero confirmado', () => {
+it('exporta salário confirmado em zero e considera zerada a próxima fatura sem lançamentos', () => {
   seed(true)
   const app = renderHook(() => useFinancas())
   const prompt = buildFinancialAnalysisPrompt(buildFinancialAnalysisSnapshot(app.result.current))
   expect(prompt).toContain('Salário líquido confirmado: R$ 0,00')
-  expect(prompt).toContain('Fatura formada pelo ciclo ativo (2026-11): banco desconhecido')
-  expect(prompt).toContain('parcial: fatura desconhecida')
+  expect(prompt).toContain('Fatura formada pelo ciclo ativo (2026-11): banco R$ 0,00')
+  expect(prompt).not.toContain('parcial: fatura desconhecida')
   expect(analysisMoney(Number.NaN)).toBe('desconhecido / não informado')
 })
 
@@ -75,7 +75,7 @@ it('planeja a compra pela competência de interesse e mantém recebimentos previ
   const prompt = buildFinancialAnalysisPrompt(buildFinancialAnalysisSnapshot(app.result.current, true), objective)
   expect(prompt).toContain(objective)
   expect(prompt).toContain('Nenhum fechamento neste intervalo')
-  expect(prompt).toContain(`2027-10: ${analysisMoney(0)} (estimativa) | ${[900, 600, 600, 200, 300].map(analysisMoney).join(' | ')}`)
+  expect(prompt).toContain(`2027-10: ${analysisMoney(0)} | ${[900, 600, 600, 200, 300].map(analysisMoney).join(' | ')}`)
   expect(prompt).toContain(`Viagem [viagem] em 2027-10: falta na base ${analysisMoney(1300)}`)
   expect(prompt).toContain('previsão confirmada, restante ainda não realizado')
   expect(prompt).toContain('CET informado')

@@ -2,7 +2,7 @@ import type { CreditCardEntry, MonthlyActuals, MonthlySnapshot } from '../types'
 import { normalizeActuals } from '../lib/actuals'
 import { advanceCycleMonth, normalizeActiveCycle } from '../lib/activeCycle'
 import { nowIso, uid } from '../lib/shared'
-import { migrateCardIdentityInDocument, payInvoiceInDocument } from '../hooks/useCreditCards'
+import { advanceEmptyInvoicesAtClose, migrateCardIdentityInDocument, payInvoiceInDocument } from '../hooks/useCreditCards'
 import { pendingCardInvoices } from '../lib/cardCycleView'
 import { calculateCardCycleAccounting, normalizePaidInvoiceSnapshots } from '../lib/cardCycleAccounting'
 import type { CreditCardAccount } from '../types'
@@ -70,7 +70,6 @@ export function closeCycleInDocument(
     const pending = pendingCardInvoices(next.collections.cardEntries as CreditCardEntry[],
       normalizePaidInvoiceSnapshots(next.collections.cardPaidInvoices),
       next.collections.cardAccounts as CreditCardAccount[], input.payInvoiceDueMonth, input.month)
-    if (pending.some((invoice) => !invoice.known)) return null
     for (const invoice of pending) {
       const paid = payInvoiceInDocument(next, invoice.dueMonth, invoice.accountId)
       if (!paid) return null
@@ -85,5 +84,5 @@ export function closeCycleInDocument(
       }),
     } }
   }
-  return next
+  return previous ? next : advanceEmptyInvoicesAtClose(next, input.month)
 }

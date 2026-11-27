@@ -117,7 +117,7 @@ export function ClosingView({
     missingWantActualRows.length === 0 && invoiceKnown && currentInvoiceKnown
   const pendingInvoices = pendingCardInvoices(cards.entries, cards.paidInvoices, cards.accounts, cardCycleAccounting.invoiceFormedByCycle.dueMonth, activeCycle.month)
   const pendingInvoiceTotal = pendingInvoices.reduce((sum, invoice) => sum + invoice.total, 0)
-  const canPayClosingInvoiceTogether = invoiceKnown && pendingInvoices.length > 0 && pendingInvoices.every((invoice) => invoice.known)
+  const canPayClosingInvoiceTogether = invoiceKnown && pendingInvoices.length > 0
   const listedPersonal = cardCycleAccounting.spendingThisCycle.spentPersonalTotal
   const stillDuePersonal = cardCycleAccounting.spendingThisCycle.duePersonalTotal
   const prepaidPersonal = Math.max(0, listedPersonal - stillDuePersonal)
@@ -416,7 +416,7 @@ export function ClosingView({
                     />
                   )
                 : missingInvoices.length > 0
-                  ? `Falta conferir em Cartões: ${missingInvoiceLabels.join(', ')}. Se estiver vazia, use “Confirmar sem lançamentos”.`
+                  ? `Pagamento com valor indisponível em Cartões: ${missingInvoiceLabels.join(', ')}.`
                   : 'Valor parcial. Confira Cartões antes de fechar.'
             }
             tone={invoiceKnown ? invoiceStatus.tone : 'neutral'}
@@ -533,7 +533,7 @@ export function ClosingView({
 
             {pendingInvoices.length > 0 && <div className="mt-3 rounded-lg border border-dark-border bg-dark-surface p-3 text-sm">
               <p className="font-medium">Faturas pendentes a confirmar</p>
-              {pendingInvoices.map((invoice) => <div key={`${invoice.accountId}-${invoice.dueMonth}`} className="mt-2 flex justify-between gap-3 text-xs"><span>{invoice.cardName} · {formatMonthLong(invoice.dueMonth)}</span><span className="tabular-nums">{invoice.known ? formatCurrency(invoice.total) : 'Valor não informado'}</span></div>)}
+              {pendingInvoices.map((invoice) => <div key={`${invoice.accountId}-${invoice.dueMonth}`} className="mt-2 flex justify-between gap-3 text-xs"><span>{invoice.cardName} · {formatMonthLong(invoice.dueMonth)}</span><span className="tabular-nums">{formatCurrency(invoice.total)}</span></div>)}
               <p className="mt-2 text-xs text-dark-text-muted">Inclui anteriores em aberto. Faturas já pagas serão preservadas, sem novo pagamento.</p>
             </div>}
             <label className="mt-3 block">

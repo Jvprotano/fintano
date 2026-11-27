@@ -8,7 +8,7 @@ Ciclo distingue o saldo após Desejos destinados do **Saldo projetado pelo plano
 
 Planejar distingue **Plano do ciclo** dos cenários salvos, inclusive quando um cenário se chama **Atual**. Salvar o plano como cenário mantém a consulta do ciclo aberta. Um cenário salvo pode ser revisado, adotado e fixado no ciclo aberto sem referência, com preservação dos fatos registrados. A edição de cenários continua em rascunho e a escolha do modelo dos próximos ciclos fica na gravação revisada. Sem pendências de implementação para esse fluxo. [Funcionamento](funcionamento.md)
 
-Ciclo identifica os cartões e vencimentos sem valor conhecido em **Minha parte da fatura**, mantendo a soma disponível marcada como parcial até a conferência em Cartões. Sem pendências de implementação para essa leitura.
+Ciclo e a prévia usam R$ 0,00 para faturas sem lançamentos. Cartões e fechamento pulam essas faturas na revisão de pagamentos. Sem pendências de implementação para esse fluxo.
 
 Cartões concentra período, saldo a pagar, busca, filtros e ações em um painel compacto, com filtros detalhados e composição dos totais sob demanda. Permite exportar diretamente a consulta filtrada e ordenada em relatório para salvar como PDF pelo navegador, com os valores integrais das compras e sem identificar os filtros usados. Tela e relatório destacam o saldo a pagar dos lançamentos exibidos, descontando antecipações, faturas pagas e abatimentos aplicáveis; o total das compras é secundário. Sem pendências de implementação para essa consulta; uso e significado dos totais em [funcionamento](funcionamento.md).
 

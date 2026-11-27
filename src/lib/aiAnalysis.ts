@@ -114,7 +114,7 @@ export function buildFinancialAnalysisSnapshot(store: FinancasStore, includeDeci
         `Envelope planejado para a fatura em formação: ${analysisMoney(cycle.plannedNextInvoice)}; parte pessoal das parcelas futuras ${analysisMoney(store.cards.summary.remainingPersonalInstallmentsTotal)}`,
         'A parte não pessoal é coberta pelo repasse da mãe antes do vencimento, sem renda extra, cobrança ou valor a receber. O total ao banco é conservado.',
         `Prévia de ${next.month}: salário planejado ${analysisMoney(next.paycheck)}; entradas previstas confirmadas ainda não recebidas ${analysisMoney(next.extraIncome)}; fatura pessoal usada ${analysisMoney(next.invoice)}; custos planejados ${analysisMoney(next.costsOnAccount)}; aporte-base ${analysisMoney(next.baseInvestment)}; saídas previstas ${analysisMoney(next.extraExpense)}`,
-        `Prévia antes de Desejos ${analysisMoney(next.availableToAllocate)}; após Desejos planejados ${analysisMoney(next.afterPlannedWants)}${cards.invoiceFormedByCycle.amountKnown ? '' : '; parcial: fatura desconhecida'}. Prévia não é caixa disponível.`,
+        `Prévia antes de Desejos ${analysisMoney(next.availableToAllocate)}; após Desejos planejados ${analysisMoney(next.afterPlannedWants)}${next.invoiceKnown ? '' : '; parcial: fatura desconhecida'}. Prévia não é caixa disponível.`,
       ] },
       { title: 'CUSTOS — registros do realizado; detalhes no cartão não devem ser somados à fatura', lines: summary.rows.map((row) =>
         `${row.cost.name} [${row.cost.id}]: plano ${analysisMoney(row.planned)}; ${row.cost.paidWith === 'card' ? 'via cartão, realizado na fatura' : `realizado ${analysisMoney(row.actual)} (${origin(row.origin)})`}`) },

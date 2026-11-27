@@ -25,17 +25,16 @@ export function cardEntriesForCycle(entries: CreditCardEntry[], paid: PaidInvoic
 export function pendingCardInvoices(entries: CreditCardEntry[], paid: PaidInvoiceSnapshot[], accounts: CreditCardAccount[], throughDueMonth: string, cycleMonth?: string) {
   return accounts.flatMap((account) => {
     const through = cycleMonth ? cardDueMonthForCycle(account, cycleMonth) : throughDueMonth
-    const result: { accountId: string; cardName: string; dueMonth: string; total: number; known: boolean }[] = []
+    const result: { accountId: string; cardName: string; dueMonth: string; total: number }[] = []
     let carried: CreditCardEntry[] = []
     let dueMonth = account.currentDueMonth ?? through
     while (dueMonth <= through) {
       if (!paid.some((invoice) => invoice.accountId === account.id && invoice.dueMonth === dueMonth)) {
-        const original = entries.filter((entry) => entry.accountId === account.id && entry.dueMonth === dueMonth)
-        const rows = [...original, ...carried]
-        result.push({ accountId: account.id, cardName: account.name, dueMonth,
-          total: summarizeInvoiceEntries(rows).total,
-          known: original.length > 0 || account.confirmedEmptyDueMonths?.includes(dueMonth) === true })
-        carried = carryUnappliedCredits(rows.map((entry) => ({ ...entry, cycle: 'current' })))
+        const rows = [...entries.filter((entry) => entry.accountId === account.id && entry.dueMonth === dueMonth), ...carried]
+        if (rows.length) {
+          result.push({ accountId: account.id, cardName: account.name, dueMonth, total: summarizeInvoiceEntries(rows).total })
+          carried = carryUnappliedCredits(rows.map((entry) => ({ ...entry, cycle: 'current' })))
+        }
       } else {
         carried = []
       }
