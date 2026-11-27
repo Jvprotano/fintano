@@ -88,6 +88,8 @@ O fechamento permite **Confirmar pendentes e virar ciclo**. A revisão mostra os
 
 Uma fatura sem lançamentos vale R$ 0,00 automaticamente na consulta, no Ciclo e na prévia. Ao pagar faturas ou virar o ciclo, o FinTano pula vencimentos vazios sem registrar pagamento para eles. Se um pagamento antigo foi registrado sem valor total disponível, a leitura continua parcial.
 
+**Faturas dos cartões** mostra as faturas do ciclo com lançamentos, mesmo quando antecipações ou abatimentos zeram o saldo. Pagamentos antigos desse ciclo sem composição continuam visíveis quando há valor movimentado ou o total é desconhecido. Faturas anteriores pendentes continuam disponíveis para confirmação. Se não houver fatura para mostrar, o painel fica oculto.
+
 Cadastrar cartão exige somente o nome. Dias de fechamento e vencimento e limite do banco são opcionais. Cartões novos começam atribuídos ao ciclo ativo, inicialmente com vencimento no mês seguinte. A fatura anterior começa zerada.
 
 Em **Configurações → Cartões e vencimentos**, use **Remover** na linha do cartão e confirme. A ação fica indisponível quando há lançamentos, histórico de faturas ou registros de terceiros vinculados. O motivo aparece ao lado do controle.

@@ -8,7 +8,7 @@ Ciclo distingue o saldo após Desejos destinados do **Saldo projetado pelo plano
 
 Planejar distingue **Plano do ciclo** dos cenários salvos, inclusive quando um cenário se chama **Atual**. Salvar o plano como cenário mantém a consulta do ciclo aberta. Um cenário salvo pode ser revisado, adotado e fixado no ciclo aberto sem referência, com preservação dos fatos registrados. A edição de cenários continua em rascunho e a escolha do modelo dos próximos ciclos fica na gravação revisada. Sem pendências de implementação para esse fluxo. [Funcionamento](funcionamento.md)
 
-Ciclo e a prévia usam R$ 0,00 para faturas sem lançamentos. Cartões e fechamento pulam essas faturas na revisão de pagamentos. Sem pendências de implementação para esse fluxo.
+Ciclo e a prévia usam R$ 0,00 para faturas sem lançamentos. Cartões oculta essas faturas no painel e a revisão de pagamentos pula vencimentos vazios. Sem pendências de implementação para esse fluxo.
 
 Configurações permite remover cartões sem lançamentos ou histórico vinculado e explica bloqueios na linha do cartão.
 

@@ -89,6 +89,17 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
   }, [entries, paymentAccountId, paymentDueMonth, settings])
   const pendingTotal = calculateCreditCardSummary(cycleEntries.filter((entry) => !entry.paidAt), settings).currentTotal
   const paidCards = accounts.filter((account) => paidInvoices.some((invoice) => invoice.accountId === account.id && invoice.dueMonth === cardDueMonthForCycle(account, activeCycle.month))).map((account) => account.name)
+  const invoiceCards = accounts.flatMap((account) => {
+    const dueMonth = cardDueMonthForCycle(account, activeCycle.month)
+    const invoicePaid = paidInvoices.find((invoice) => invoice.accountId === account.id && invoice.dueMonth === dueMonth)
+    const pending = pendingInvoices.find((invoice) => invoice.accountId === account.id)
+    const accountEntries = cycleEntries.filter((entry) => entry.accountId === account.id)
+    const currentEntriesCount = accountEntries.filter((entry) => entry.cycle === 'current').length
+    const hasCurrentInvoice = currentEntriesCount > 0
+      || Boolean(invoicePaid && (invoicePaid.total !== 0 || invoicePaid.personalTotal !== 0))
+    if (!hasCurrentInvoice && !pending) return []
+    return [{ account, dueMonth, invoicePaid, pending, accountEntries, currentEntriesCount, hasCurrentInvoice }]
+  })
 
   const [view, setView] = useState<View>('current')
 
@@ -264,32 +275,30 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
         <p className="text-sm text-dark-text-secondary">Cadastre seu primeiro cartão em Configurações para começar.</p>
         <SecondaryButton onClick={onOpenSettings}>Cadastrar cartão</SecondaryButton>
       </div>}
-      {accounts.length > 0 && <Card title="Faturas dos cartões" icon={<CreditCard size={17} />} collapsible storageKey="card-invoices">
+      {invoiceCards.length > 0 && <Card title="Faturas dos cartões" icon={<CreditCard size={17} />} collapsible storageKey="card-invoices">
         <p className="text-sm text-dark-text-muted">Faturas deste ciclo. Pagar preserva os lançamentos; a consulta avança junto com o ciclo.</p>
         <div className="mt-3 grid gap-2 lg:grid-cols-2">
-          {accounts.map((account) => {
-            const dueMonth = cardDueMonthForCycle(account, activeCycle.month)
+          {invoiceCards.map(({ account, dueMonth, invoicePaid, pending, accountEntries, currentEntriesCount, hasCurrentInvoice }) => {
             const dueDate = formatCardDueDate(dueMonth, account.dueDay)
             const nextDueDate = formatCardDueDate(addMonths(dueMonth, 1), account.dueDay)
-            const invoicePaid = paidInvoices.find((invoice) => invoice.accountId === account.id && invoice.dueMonth === dueMonth)
-            const pending = pendingInvoices.find((invoice) => invoice.accountId === account.id)
             const previousPending = pending && pending.dueMonth < dueMonth
-            const accountEntries = cycleEntries.filter((entry) => entry.accountId === account.id)
             const accountSummary = calculateCreditCardSummary(accountEntries, settings)
             const history = paidInvoices.filter((invoice) => invoice.accountId === account.id)
             return <section key={account.id} className={`rounded-xl border border-dark-border bg-dark-surface/60 p-3 ${paymentAccountId === account.id && showPaySummary ? 'lg:col-span-2' : ''}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="font-semibold text-dark-text">{account.name}</h3>
-                  <p className="mt-1 text-sm tabular-nums text-dark-text-secondary">{dueDate ? `Vencimento ${dueDate}` : 'Vencimento não informado'}</p>
-                  {!dueDate && <p className="mt-1 text-xs text-dark-text-muted">Informe o dia em Configurações → Cartões e vencimentos.</p>}
-                  {invoicePaid && nextDueDate && <p className="mt-1 text-xs tabular-nums text-dark-text-secondary">Próximo vencimento {nextDueDate}</p>}
-                  <p className="mt-1 text-xs text-dark-text-muted">Ciclo {formatMonthLong(activeCycle.month)} · {accountEntries.filter((entry) => entry.cycle === 'current').length} lançamentos</p>
+                  {hasCurrentInvoice && <>
+                    <p className="mt-1 text-sm tabular-nums text-dark-text-secondary">{dueDate ? `Vencimento ${dueDate}` : 'Vencimento não informado'}</p>
+                    {!dueDate && <p className="mt-1 text-xs text-dark-text-muted">Informe o dia em Configurações → Cartões e vencimentos.</p>}
+                    {invoicePaid && nextDueDate && <p className="mt-1 text-xs tabular-nums text-dark-text-secondary">Próximo vencimento {nextDueDate}</p>}
+                    <p className="mt-1 text-xs text-dark-text-muted">Ciclo {formatMonthLong(activeCycle.month)} · {currentEntriesCount > 0 ? `${currentEntriesCount} lançamentos` : 'Composição indisponível'}</p>
+                  </>}
                 </div>
-                <div className="text-right"><strong className="block tabular-nums text-dark-text">{invoicePaid ? invoicePaid.total === null ? '—' : formatCurrency(invoicePaid.total) : formatCurrency(accountSummary.currentTotal)}</strong>{invoicePaid && <span className="block text-xs text-primary-400">Paga em {formatDate(invoicePaid.paidAt)}</span>}<span className="block text-xs tabular-nums text-dark-text-secondary">meu: {formatCurrency(invoicePaid?.personalTotal ?? accountSummary.currentPersonalTotal)}</span>{accountSummary.currentThirdPartyTotal > 0 && <span className="block text-xs tabular-nums text-dark-text-muted">não meu: {formatCurrency(accountSummary.currentThirdPartyTotal)}</span>}</div>
+                {hasCurrentInvoice && <div className="text-right"><strong className="block tabular-nums text-dark-text">{invoicePaid ? invoicePaid.total === null ? '—' : formatCurrency(invoicePaid.total) : formatCurrency(accountSummary.currentTotal)}</strong>{invoicePaid && <span className="block text-xs text-primary-400">Paga em {formatDate(invoicePaid.paidAt)}</span>}<span className="block text-xs tabular-nums text-dark-text-secondary">meu: {formatCurrency(invoicePaid?.personalTotal ?? accountSummary.currentPersonalTotal)}</span>{accountSummary.currentThirdPartyTotal > 0 && <span className="block text-xs tabular-nums text-dark-text-muted">não meu: {formatCurrency(accountSummary.currentThirdPartyTotal)}</span>}</div>}
               </div>
               {accountSummary.remainingInstallmentsTotal > 0 && <p className="mt-2 text-xs tabular-nums text-dark-text-secondary">Parcelas restantes: {formatCurrency(accountSummary.remainingInstallmentsTotal)} · minha parte {formatCurrency(accountSummary.remainingPersonalInstallmentsTotal)}</p>}
-              {previousPending && <p className="mt-2 text-xs text-dark-text-muted">Fatura anterior com vencimento em {formatCardDueDate(pending.dueMonth, account.dueDay) ?? formatMonthLong(pending.dueMonth)} ainda pendente. A confirmação individual começa por ela.</p>}
+              {previousPending && <p className="mt-2 text-xs tabular-nums text-dark-text-muted">Fatura anterior pendente · {formatCardDueDate(pending.dueMonth, account.dueDay) ?? formatMonthLong(pending.dueMonth)} · {formatCurrency(pending.total)}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {pending && <button type="button" onClick={() => { setPaymentAccountId(account.id); setPaymentReviewRevision(repositoryRevision()); setPaymentError(''); setShowPaySummary(true) }} className="text-xs font-medium text-primary-400 hover:text-primary-300">{previousPending ? 'Confirmar fatura anterior primeiro' : 'Confirmar pagamento'}</button>}
                 {history.length > 0 && <details className="text-xs text-dark-text-secondary"><summary className="cursor-pointer">Faturas pagas ({history.length})</summary><div className="mt-2 space-y-2">{[...history].reverse().map((invoice) => <details key={invoice.id ?? `${invoice.accountId}-${invoice.dueMonth}`} className="rounded-lg border border-dark-border bg-dark-card p-2"><summary className="cursor-pointer">{formatMonthLong(invoice.dueMonth)} · {invoice.total === null ? '—' : formatCurrency(invoice.total)} · paga em {invoice.paidAt.slice(0, 10)}</summary><p className="mt-2">Minha parte: {formatCurrency(invoice.personalTotal)}. {invoice.entries ? `${invoice.entries.length} lançamentos preservados.` : 'Composição legada não disponível.'}</p>{invoice.entries?.map((entry) => <div key={entry.id} className="flex justify-between gap-2 border-t border-dark-border-subtle py-1"><span>{entry.description}</span><span className="tabular-nums">{entry.entryType === 'invoiceCredit' ? '−' : ''}{formatCurrency(entry.amount)}</span></div>)}</details>)}</div></details>}

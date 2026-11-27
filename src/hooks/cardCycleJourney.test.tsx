@@ -130,9 +130,7 @@ it('confere os controles de pagamento, nova compra e fechamento sem alterar a co
   accounts.push({ id: 'z', name: 'Z', currentDueMonth: '2026-11', closingDay: 0, dueDay: 0, limit: 0 })
   writeRepositoryDocument(doc)
   const { container } = render(<FinancasProvider><CreditCardManager onOpenSettings={() => {}} /><ClosingView onGoToCards={() => {}} onGoToPlanning={() => {}} /></FinancasProvider>)
-  const emptyCard = screen.getByRole('heading', { name: 'Z' }).closest('section')!
-  expect(emptyCard.textContent).toContain('0 lançamentos')
-  expect(within(emptyCard).queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Z' })).toBeNull()
   const card = screen.getByRole('heading', { name: 'X' }).closest('section')!
   fireEvent.click(within(card).getByRole('button', { name: 'Confirmar pagamento' }))
   fireEvent.click(within(card).getAllByRole('button', { name: 'Confirmar pagamento' }).at(-1)!)
