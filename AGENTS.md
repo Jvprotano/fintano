@@ -11,6 +11,7 @@
 - So o proprietario usa esta aplicacao. Decisoes de produto devem atender ao seu cenario pessoal e ajudar a decidir e analisar seus dados; nao projetar para outros usuarios hipoteticos.
 - Uso exclusivo em notebook e computador, em telas grandes, com mouse e teclado. Direcionar layouts, navegacao e validacao a esse contexto.
 - Regra maxima: KISS. Em codigo, modelo de dados, telas e fluxos, escolher a solucao mais simples que resolva o problema com dados corretos. Mostrar apenas informacao que ajuda a decidir ou agir.
+- Tudo que pode ser adicionado deve ter uma acao de remocao visivel no contexto. Quando houver vinculos que impecam a remocao, mostrar o motivo e proteger os registros associados.
 - Gastar tempo e tokens somente com validacoes estritamente necessarias ao risco da mudanca. Cobertura de testes nao e objetivo; normalmente nao criar nem executar testes. Quando houver risco financeiro ou de persistencia concreto, conferir apenas a jornada afetada e os dados resultantes.
 - Esta aplicacao e pessoal e tem um unico usuario. Ao trabalhar nela, existe autorizacao para repensar qualquer aba, fluxo, estrutura visual ou modelo de dados quando isso produzir uma decisao financeira mais clara, confiavel e util.
 - Nao preserve uma estrutura apenas por ela ja existir. Mudancas amplas e inovacao sao bem-vindas dentro do problema solicitado, inclusive recriar uma aba quando a arquitetura atual limitar o resultado.

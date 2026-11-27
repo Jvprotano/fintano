@@ -10,6 +10,8 @@ Planejar distingue **Plano do ciclo** dos cenários salvos, inclusive quando um 
 
 Ciclo e a prévia usam R$ 0,00 para faturas sem lançamentos. Cartões e fechamento pulam essas faturas na revisão de pagamentos. Sem pendências de implementação para esse fluxo.
 
+Configurações permite remover cartões sem lançamentos ou histórico vinculado e explica bloqueios na linha do cartão.
+
 Cartões concentra período, saldo a pagar, busca, filtros e ações em um painel compacto, com filtros detalhados e composição dos totais sob demanda. Permite exportar diretamente a consulta filtrada e ordenada em relatório para salvar como PDF pelo navegador, com os valores integrais das compras e sem identificar os filtros usados. Tela e relatório destacam o saldo a pagar dos lançamentos exibidos, descontando antecipações, faturas pagas e abatimentos aplicáveis; o total das compras é secundário. Sem pendências de implementação para essa consulta; uso e significado dos totais em [funcionamento](funcionamento.md).
 
 Nenhuma pendência de implementação registrada para o calendário independente por cartão. O funcionamento atual e o ajuste explícito das faturas estão em [funcionamento](funcionamento.md); o contrato de persistência está em [dados e backup](dados-e-backup.md).

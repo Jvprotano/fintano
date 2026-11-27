@@ -113,6 +113,26 @@ function openInvoiceEntries(entries: CreditCardEntry[], dueMonth: string) {
   ]
 }
 
+function cardRemovalBlock(
+  account: CreditCardAccount,
+  accounts: CreditCardAccount[],
+  entries: CreditCardEntry[],
+  paidInvoices: PaidInvoiceSnapshot[],
+  thirdParties: CardThirdParty[],
+) {
+  const name = normalizeText(account.name)
+  const belongsToCard = (entry: Pick<CreditCardEntry, 'accountId' | 'cardName'>) =>
+    entry.accountId === account.id ||
+    (!accounts.some(({ id }) => id === entry.accountId) && normalizeText(entry.cardName ?? '') === name)
+  if (entries.some(belongsToCard)) return 'Tem lançamentos.'
+  if (paidInvoices.some((invoice) => invoice.accountId === account.id ||
+    invoice.entries?.some(belongsToCard) || invoice.credits?.some(belongsToCard) ||
+    invoice.identification?.cards.some(({ accountId }) => accountId === account.id) ||
+    invoice.calendarAdjustments?.some(({ accountId }) => accountId === account.id))) return 'Tem histórico de faturas.'
+  if (thirdParties.some(({ accountId }) => accountId === account.id)) return 'Tem registros de terceiros.'
+  return null
+}
+
 export function advanceEmptyInvoicesAtClose(document: RepositoryDocument, cycleMonth: string): RepositoryDocument {
   const accounts = document.collections.cardAccounts as CreditCardAccount[] | undefined
   if (!accounts?.length) return document
@@ -233,6 +253,7 @@ export function useCreditCards(activeCycleMonth = monthKey(), cardDueHintDay = 5
     [storedPaidInvoices],
   )
   const lastPaidInvoice = paidInvoices.length ? paidInvoices[paidInvoices.length - 1] : null
+  const [thirdParties] = useRepositoryState<CardThirdParty[]>('cardThirdParties', [])
 
   // Repara backups antigos e também a migração anterior que tentou inferir o mês
   // pela data da compra. A fronteira correta é o bucket da fatura: current = ciclo
@@ -452,14 +473,20 @@ export function useCreditCards(activeCycleMonth = monthKey(), cardDueHintDay = 5
     [],
   )
 
-  const removeAccount = useCallback(
-    (id: string) => {
-      const thirds = readRepositoryDocument().collections.cardThirdParties as CardThirdParty[] ?? []
-      if (entries.some((entry) => entry.accountId === id) || paidInvoices.some((invoice) => invoice.accountId === id || invoice.identification?.cards.some((row) => row.accountId === id)) || thirds.some((row) => row.accountId === id)) return false
-      return setStoredAccounts((prev) => prev.filter((account) => account.id !== id))
-    },
-    [entries, paidInvoices, setStoredAccounts],
-  )
+  const accountRemovalBlocks = useMemo(() => new Map(accounts.map((account) => [
+    account.id, cardRemovalBlock(account, accounts, entries, paidInvoices, thirdParties),
+  ])), [accounts, entries, paidInvoices, thirdParties])
+
+  const removeAccount = useCallback((id: string, expectedRevision?: string | null): CommandResult =>
+    runRepositoryCommand({ id: `remove-card:${id}`, expectedRevision, apply: (document) => {
+      const storedAccounts = document.collections.cardAccounts as CreditCardAccount[] ?? []
+      const account = storedAccounts.find((item) => item.id === id)
+      if (!account) throw new Error('O cartão já foi removido.')
+      const block = cardRemovalBlock(account, storedAccounts, document.collections.cardEntries as CreditCardEntry[] ?? [],
+        normalizePaidInvoiceSnapshots(document.collections.cardPaidInvoices), document.collections.cardThirdParties as CardThirdParty[] ?? [])
+      if (block) throw new Error(`Não foi possível remover ${account.name}. ${block}`)
+      return { ...document, collections: { ...document.collections, cardAccounts: storedAccounts.filter((item) => item.id !== id) } }
+    } }), [])
 
   const summary = useMemo(() => calculateCreditCardSummary(entries, settings), [entries, settings])
   const cycles = useMemo(() => describeCardCycles(accounts, summary), [accounts, summary])
@@ -478,6 +505,7 @@ export function useCreditCards(activeCycleMonth = monthKey(), cardDueHintDay = 5
     lastPaidInvoice,
     addAccount,
     updateAccount,
+    accountRemovalBlocks,
     removeAccount,
     addEntry,
     updateEntry,

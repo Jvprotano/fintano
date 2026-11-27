@@ -715,6 +715,7 @@ export function SecondaryButton({
   disabled?: boolean
   tone?: 'neutral' | 'danger'
   className?: string
+  'aria-label'?: string
   'aria-expanded'?: boolean
   'aria-controls'?: string
 }) {

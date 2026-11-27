@@ -90,6 +90,8 @@ Uma fatura sem lançamentos vale R$ 0,00 automaticamente na consulta, no Ciclo e
 
 Cadastrar cartão exige somente o nome. Dias de fechamento e vencimento e limite do banco são opcionais. Cartões novos começam atribuídos ao ciclo ativo, inicialmente com vencimento no mês seguinte. A fatura anterior começa zerada.
 
+Em **Configurações → Cartões e vencimentos**, use **Remover** na linha do cartão e confirme. A ação fica indisponível quando há lançamentos, histórico de faturas ou registros de terceiros vinculados. O motivo aparece ao lado do controle.
+
 Em **Configurações → Cartões e vencimentos**, informar **Vence dia** uma vez. **Faturas dos cartões** mostra o vencimento completo de cada fatura usando esse dia e seu mês de vencimento. Se o dia não existir no mês, usa o último dia disponível; a referência não ajusta feriados ou fins de semana. Sem dia cadastrado, mostra **Vencimento não informado**. Após confirmar o pagamento, conserva a data da fatura paga e mostra também o próximo vencimento; ao virar o ciclo, a data principal acompanha a nova fatura. Faturas anteriores pendentes mostram seu próprio vencimento.
 
 Cada cartão tem um calendário independente: **no mesmo mês do ciclo** ou **no mês seguinte ao ciclo**. A consulta, os lançamentos, a importação e o fechamento usam essa definição; pagar avança apenas a fatura aberta daquele cartão. A prévia do próximo salário usa as faturas que vencem naquele mês civil, incluindo parcelas de cartões com calendários diferentes.
