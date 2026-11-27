@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, CalendarCheck, Download, RotateCcw, SlidersHorizontal, Upload } from 'lucide-react'
+import { Archive, CalendarCheck, Download, RotateCcw, Upload } from 'lucide-react'
 import { useCardsStore, useFinancasStore } from '../context/financasStore'
 import { repositoryRevision } from '../data/repositoryCommand'
 import { formatDate, formatMonthLong, inputClass } from '../lib/format'
@@ -12,7 +12,6 @@ import {
 import { Card } from './Card'
 import { CardAccountsPanel } from './cards/CardAccountsPanel'
 import { ExchangeSettingsPanel } from './ExchangeSettingsPanel'
-import { CurrencyInput } from './CurrencyInput'
 import { ConfirmationDialog, FormField, PrimaryButton, SecondaryButton } from './ui'
 
 function CycleSettings() {
@@ -92,19 +91,12 @@ function DataSettings({ onExport, onImport, onResetCurrent, onResetAll, onRestor
 }
 
 export function SettingsView(props: SettingsViewProps) {
-  const { settings, setSettings, migrationError } = useCardsStore()
+  const { migrationError } = useCardsStore()
 
   return <div className="space-y-4">
-    <div className="grid items-start gap-4 xl:grid-cols-2">
-      <CycleSettings />
-      <Card collapsible defaultCollapsed storageKey="settings-card-limit" title="Teto pessoal dos cartões" icon={<SlidersHorizontal size={17} />}>
-        <p className="mb-4 text-sm text-dark-text-secondary">Referência de gasto pessoal somando todos os cartões. O uso e o valor disponível continuam na aba Cartões.</p>
-        <FormField label="Limite pessoal mensal">
-          <CurrencyInput value={settings.personalSpendingLimit} onChange={(value) => setSettings({ ...settings, personalSpendingLimit: value })} />
-        </FormField>
-      </Card>
-    </div>
-    {migrationError ? <p role="alert" className="text-sm text-rose-300">{migrationError}</p> : <CardAccountsPanel />}
+    <CycleSettings />
+    {migrationError && <p role="alert" className="text-sm text-rose-300">{migrationError}</p>}
+    <CardAccountsPanel />
     <ExchangeSettingsPanel />
     <DataSettings {...props} />
   </div>

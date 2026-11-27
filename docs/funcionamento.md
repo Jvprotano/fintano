@@ -24,7 +24,7 @@ O menu de três pontos → **Configurações** reúne ajustes de uso ocasional: 
 
 O cabeçalho mostra o ciclo apenas como referência visual. Para corrigir a competência operacional, escolher **Ciclo ativo → Revisar alteração → Ativar ciclo** em Configurações. A mudança exige confirmação, define o padrão dos novos lançamentos e edições e não transfere fatos entre ciclos, confirma pagamentos ou fecha o mês. O fechamento e a virada normal continuam na aba Ciclo; consultar o passado continua no Histórico. A competência específica de uma movimentação permanece no formulário correspondente.
 
-O teto pessoal é editado em Configurações; o uso e o valor disponível continuam em Cartões. Sem cartões cadastrados, a aba oferece um atalho para o cadastro em Configurações. Renda, descontos, custos, Desejos e aporte continuam em Planejar, pois pertencem ao plano da competência; as premissas de simulação continuam junto à projeção no Futuro.
+O **Teto pessoal mensal** fica em **Configurações → Cartões e vencimentos**. A aba Cartões mostra o uso e o valor disponível. Sem cartões cadastrados, a aba oferece um atalho para o cadastro em Configurações. Renda, descontos, custos, Desejos e aporte continuam em Planejar, pois pertencem ao plano da competência; as premissas de simulação continuam junto à projeção no Futuro.
 
 **Dados e backup** reúne exportação/importação. **Recuperação e limpeza**, recolhida inicialmente, dá acesso às cópias automáticas, ao original pré-migração quando disponível e à limpeza com confirmação. Importar/restaurar conserva a conferência antes da substituição. Exportar backup também continua como atalho no menu de três pontos, junto aos atalhos de teclado.
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CreditCard, Plus, Trash2 } from 'lucide-react'
 import { Card } from '../Card'
 import { CurrencyInput } from '../CurrencyInput'
-import { ConfirmationDialog, PrimaryButton, SecondaryButton } from '../ui'
+import { ConfirmationDialog, FormField, PrimaryButton, SecondaryButton } from '../ui'
 import { inputClass } from '../../lib/format'
 import { useCardsStore } from '../../context/financasStore'
 import { repositoryRevision } from '../../data/repositoryCommand'
@@ -11,7 +11,8 @@ import { CardCalendarEditor } from './CardCalendarEditor'
 const day = (value: string) => value === '' ? 0 : Math.max(1, Math.min(31, Number(value) || 1))
 
 export function CardAccountsPanel() {
-  const { accounts, unregistered, addAccount, updateAccount, removeAccount, accountRemovalBlocks } = useCardsStore()
+  const { accounts, unregistered, addAccount, updateAccount, removeAccount, accountRemovalBlocks,
+    settings, setSettings, migrationError } = useCardsStore()
   const [name, setName] = useState('')
   const [closingDay, setClosingDay] = useState(0)
   const [dueDay, setDueDay] = useState(0)
@@ -30,7 +31,14 @@ export function CardAccountsPanel() {
     setName(''); setLimit(0); setClosingDay(0); setDueDay(0); setError('')
   }
   return <Card collapsible defaultCollapsed storageKey="settings-card-accounts" title="Cartões e vencimentos" icon={<CreditCard size={17} />}>
-    <div className="space-y-4">
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+      <FormField label="Teto pessoal mensal" className="w-48">
+        <CurrencyInput value={settings.personalSpendingLimit}
+          onChange={(value) => setSettings({ ...settings, personalSpendingLimit: value })} />
+      </FormField>
+      <p className="pb-3 text-xs text-dark-text-muted">Soma da sua parte em todos os cartões.</p>
+    </div>
+    {!migrationError && <div className="mt-4 space-y-4 border-t border-dark-border-subtle pt-4">
       <p className="text-xs leading-relaxed text-dark-text-muted">Basta o nome para cadastrar. Informe o dia de vencimento uma vez para ver a data em Faturas dos cartões; o mês acompanha a fatura e o ciclo automaticamente. Fechamento e limite do banco são referências opcionais.</p>
       {removalError && <p role="alert" className="text-sm text-rose-300">{removalError}</p>}
       {accounts.length > 0 && <ul className="space-y-2">
@@ -97,7 +105,7 @@ export function CardAccountsPanel() {
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       <p className="text-xs text-dark-text-muted">A consulta usa o ciclo ativo. Corrigir a atribuição é excepcional e não deve ser necessário a cada pagamento.</p>
-    </div>
+    </div>}
     <ConfirmationDialog open={removal !== null} title={`Remover o cartão ${removal?.name ?? ''}?`}
       description="O cartão sairá do cadastro."
       tone="danger" confirmLabel="Remover cartão" onClose={() => setRemoval(null)} onConfirm={() => {
