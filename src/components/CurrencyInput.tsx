@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
+import { useCallback, type Ref } from 'react'
 
 interface CurrencyInputProps {
+  ref?: Ref<HTMLInputElement>
   value: number
   onChange: (value: number) => void
   onEmpty?: () => void
@@ -15,6 +16,7 @@ interface CurrencyInputProps {
 }
 
 export function CurrencyInput({
+  ref,
   value,
   onChange,
   onEmpty,
@@ -48,6 +50,7 @@ export function CurrencyInput({
         {currency === 'EUR' ? '€' : currency === 'USD' ? 'US$' : 'R$'}
       </span>
       <input
+        ref={ref}
         id={id}
         type="text"
         inputMode="numeric"

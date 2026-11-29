@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   BanknoteArrowDown,
   BanknoteArrowUp,
@@ -39,6 +39,7 @@ export function CostAdjustmentControl({
 }) {
   const [mode, setMode] = useState<AdjustmentMode | null>(null)
   const [amount, setAmount] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const open = (nextMode: AdjustmentMode) => {
     setAmount(0)
@@ -50,7 +51,7 @@ export function CostAdjustmentControl({
     if (!mode || amount <= 0) return
     if (!onAdjust(mode === 'add' ? amount : -amount)) return
     setAmount(0)
-    setMode(null)
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const action = mode === 'add' ? 'adicionar' : 'diminuir'
@@ -61,6 +62,8 @@ export function CostAdjustmentControl({
         <form onSubmit={submit} className="flex items-center gap-1">
           <div className="w-24">
             <CurrencyInput
+              key={mode}
+              ref={inputRef}
               value={amount}
               onChange={setAmount}
               placeholder="0,00"
@@ -88,7 +91,7 @@ export function CostAdjustmentControl({
           mode === 'add' ? 'bg-primary-500/10 ring-1 ring-primary-500/30' : ''
         }`}
         aria-label={`Adicionar valor a ${costName}`}
-        title="Adicionar ao custo"
+        title={mode === 'add' ? 'Fechar adição' : 'Adicionar ao custo'}
         aria-pressed={mode === 'add'}
       >
         <Plus size={14} />
@@ -100,7 +103,7 @@ export function CostAdjustmentControl({
           mode === 'subtract' ? 'bg-rose-500/10 ring-1 ring-rose-500/30' : ''
         }`}
         aria-label={`Diminuir valor de ${costName}`}
-        title="Diminuir do custo"
+        title={mode === 'subtract' ? 'Fechar diminuição' : 'Diminuir do custo'}
         aria-pressed={mode === 'subtract'}
       >
         <Minus size={14} />
@@ -447,6 +450,7 @@ export function ActualsPanel({ onGoToCards, onGoToPlanning }: { onGoToCards: () 
                       Confirmar plano
                     </button>}
                     <CostAdjustmentControl
+                      key={summary.month}
                       costName={row.cost.name}
                       onAdjust={(delta) => actuals.adjustCost(row.cost.id, delta)}
                     />

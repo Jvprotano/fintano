@@ -5,22 +5,29 @@ import { describe, expect, it, vi } from 'vitest'
 import { CostAdjustmentControl } from './ActualsPanel'
 
 describe('CostAdjustmentControl', () => {
-  it('adiciona um valor e confirma pelo botão compacto', async () => {
+  it('adiciona valores em sequência após confirmar pelo botão', async () => {
     const user = userEvent.setup()
     const onAdjust = vi.fn().mockReturnValue(true)
     render(<CostAdjustmentControl costName="Supermercado" onAdjust={onAdjust} />)
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar valor a Supermercado' }))
-    await user.type(screen.getByRole('textbox', { name: 'Valor para adicionar em Supermercado' }), '30000')
+    const toggle = screen.getByRole('button', { name: 'Adicionar valor a Supermercado' })
+    await user.click(toggle)
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Valor para adicionar em Supermercado' })
+    await user.type(input, '30000')
     await user.click(
       screen.getByRole('button', { name: 'Confirmar valor para adicionar em Supermercado' }),
     )
 
-    expect(onAdjust).toHaveBeenCalledWith(300)
+    expect(document.activeElement).toBe(input)
+    expect(input.value).toBe('')
+    await user.keyboard('1250{Enter}')
+
+    expect(onAdjust.mock.calls).toEqual([[300], [12.5]])
+    await user.click(toggle)
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
-  it('subtrai um valor e confirma com Enter', async () => {
+  it('subtrai valores em sequência com Enter', async () => {
     const user = userEvent.setup()
     const onAdjust = vi.fn().mockReturnValue(true)
     render(<CostAdjustmentControl costName="Farmácia" onAdjust={onAdjust} />)
@@ -28,8 +35,9 @@ describe('CostAdjustmentControl', () => {
     await user.click(screen.getByRole('button', { name: 'Diminuir valor de Farmácia' }))
     const input = screen.getByRole('textbox', { name: 'Valor para diminuir em Farmácia' })
     await user.type(input, '5050{Enter}')
+    await user.keyboard('1250{Enter}{Enter}')
 
-    expect(onAdjust).toHaveBeenCalledWith(-50.5)
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(onAdjust.mock.calls).toEqual([[-50.5], [-12.5]])
+    expect(document.activeElement).toBe(input)
   })
 })
