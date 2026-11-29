@@ -60,8 +60,11 @@ export function summarizeGoalFunding(goals: GoalSummary[], items: ReconciledOccu
     const expected = sources.filter((source) => source.inTime).reduce((sum, source) => sum + cents(source.expected), 0) / 100
     const covered = goal.remaining === null ? null : Math.min(goal.remaining, expected)
     const conditionalRemaining = goal.remaining === null || covered === null ? null : cents(Math.max(0, goal.remaining - covered)) / 100
+    const conditionalRemainingInTargetCurrency = goal.remainingInTargetCurrency !== null && goal.exchangeRate !== null
+      ? Math.max(0, goal.remainingInTargetCurrency - expected / goal.exchangeRate)
+      : goal.remainingInTargetCurrency
     const months = goal.targetMonth && goal.targetMonth >= currentMonth ? monthsBetween(currentMonth, goal.targetMonth) + 1 : null
-    return { goal, sources, expected, covered, conditionalRemaining,
+    return { goal, sources, expected, covered, conditionalRemaining, conditionalRemainingInTargetCurrency,
       monthlyWithoutIncome: months && goal.remaining !== null ? goal.remaining / months : null,
       monthlyWithIncome: months && conditionalRemaining !== null ? conditionalRemaining / months : null,
       received: sources.reduce((sum, source) => sum + cents(source.received), 0) / 100,

@@ -51,7 +51,8 @@ function decisionSections(store: FinancasStore): FinancialAnalysisSnapshot['sect
       if (!base) return `${label}: prazo fora da projeção`
       if ((firstInsufficiency && firstInsufficiency <= month) || projectionData.invalidPlanMonths.some((invalid) => invalid <= month)) return `${label}: revise a insuficiência ou o plano de aportes antes de usar a previsão`
       const conditional = projectionData.conditionalGoals.find((point) => point.month === month)?.goals.find((item) => item.id === goal.id)
-      return `${label}: falta na base ${analysisMoney(base.remaining)}; se as entradas previstas ocorrerem ${analysisMoney(conditional?.remaining)}. A previsão já considera os aportes e entradas simulados para as fontes da meta.`
+      const formatGap = (value?: number | null) => value == null ? analysisMoney(value) : formatCurrency(value, goal.currency)
+      return `${label}: falta na base ${formatGap(base.remainingInTargetCurrency)}; se as entradas previstas ocorrerem ${formatGap(conditional?.remainingInTargetCurrency)}. A previsão já considera os aportes e entradas simulados para as fontes da meta.`
     }) },
   ]
 }

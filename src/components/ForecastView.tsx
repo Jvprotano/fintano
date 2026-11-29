@@ -365,6 +365,7 @@ export function ForecastView() {
   const worstUnfunded = Math.max(...projection.map((point) => point.unfunded))
   const datedGoals = investments.goals.filter((goal) => !goal.archivedAt && goal.targetMonth && goal.targetAmount > 0)
   const firstInsufficient = projection.find((point) => point.unfunded > 0.005)
+  const projectedGoals = conditional ? projectionData.conditionalGoals : projectionData.baseGoals
 
   return (
     <div className="space-y-4">
@@ -374,7 +375,7 @@ export function ForecastView() {
         <SegmentedControl options={[{ value: false, label: 'Base sem entradas' }, { value: true, label: 'Se as entradas ocorrerem' }]} value={conditional} onChange={setConditional} />
       </div>
       <p className="text-xs text-dark-text-muted">O ponto inicial inclui o restante do aporte e as pendências conhecidas do ciclo ativo: {formatCurrency(projectionData.initialContribution)} de aporte previsto, {formatCurrency(projectionData.initialExpense)} a cobrir além dos recursos do ciclo. Renda ainda não confirmada usa o plano. Saldos condicionados da previdência não financiam saídas. As demais competências usam seus planos ou o modelo recorrente.</p>
-      <p className="text-xs text-dark-text-muted">Saídas além dos recursos mensais usam primeiro o patrimônio sem destino e depois rateiam as fontes utilizáveis; a hipótese pode reduzir o saldo reservado às metas. Rentabilidade e inflação são premissas, e receber uma entrada não registra aporte.</p>
+      <p className="text-xs text-dark-text-muted">Quando o caixa do mês não cobre as saídas, a simulação usa primeiro o patrimônio disponível sem destinação. Se ainda faltar, usa também os saldos reservados para metas.</p>
       {projectionData.invoiceEstimated && <p className="text-xs text-amber-200">Há faturas sem total conhecido no ciclo inicial ou seguinte. A projeção usa o maior entre a parte conhecida e o plano do cartão; confirme as faturas para reduzir essa incerteza.</p>}
       <div className="grid gap-2.5 sm:grid-cols-2">
         <StatTile
@@ -575,16 +576,15 @@ export function ForecastView() {
       </Panel>
 
       </div></details>
-      <GoalFundingPanel />
       {datedGoals.length > 0 && (
         <Panel padded={false} className="overflow-hidden">
           <div className="border-b border-dark-border-subtle px-5 py-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-dark-text">
               <Flag size={15} className="text-dark-text-muted" />
-              Metas pelas fontes destinadas
+              Metas no prazo
             </h3>
             <p className="mt-0.5 text-xs text-dark-text-muted">
-              Valores nominais em reais. Metas em euro e dólar mantêm a cotação utilizada hoje, custos e margem por todo o horizonte: é uma premissa, sem previsão do câmbio futuro. Indicadores acompanham apenas as fontes escolhidas; objetivos usam seus saldos e destinos mensais.
+              Cada meta aparece na própria moeda. Para estimar quanto os outros saldos podem comprar, a projeção usa a cotação e os custos de hoje.
             </p>
           </div>
           <div className="overflow-x-auto">
@@ -592,18 +592,18 @@ export function ForecastView() {
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-dark-text-muted">
                   <th className="px-5 py-2.5 font-medium">Meta</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Hoje</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Saldo atual</th>
                   <th className="px-4 py-2.5 text-right font-medium">Alvo</th>
                   <th className="px-4 py-2.5 text-right font-medium">Prazo</th>
-                  <th className="px-5 py-2.5 text-right font-medium">Previsão</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Saldo projetado no prazo</th>
                 </tr>
               </thead>
               <tbody>
                 {datedGoals.map((goal) => {
-                  const sourcePoints = conditional ? projectionData.conditionalGoals : projectionData.baseGoals
-                  const sourceGoal = sourcePoints.find((point) => point.month === goal.targetMonth)?.goals.find((item) => item.id === goal.id)
-                  const sourceUnavailable = projectionData.invalidPlanMonths.some((month) => month <= goal.targetMonth!) || projection.some((point) => point.month <= goal.targetMonth! && point.unfunded > 0.005)
-                  const outlook = sourceGoal && !sourceUnavailable && goal.targetAmountBrl !== null ? { mode: 'projection', value: sourceGoal.current, gap: sourceGoal.isComplete ? Math.max(0, (sourceGoal.currentInTargetCurrency ?? 0) * (sourceGoal.exchangeRate ?? 1) - goal.targetAmountBrl) : -(sourceGoal.remaining ?? 0) } : null
+                  const targetMonth = goal.targetMonth!
+                  const outlook = projectedGoals.find((point) => point.month === targetMonth)?.goals.find((item) => item.id === goal.id)
+                  const invalidPlan = projectionData.invalidPlanMonths.some((month) => month <= targetMonth)
+                  const cashShortfall = firstInsufficient && firstInsufficient.month <= targetMonth
                   const late = goal.monthsLeft !== null && goal.monthsLeft < 0
 
                   return (
@@ -623,34 +623,29 @@ export function ForecastView() {
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-dark-text-secondary">
-                        {formatCurrency(goal.current)}
+                        {formatCurrency(goal.currentInTargetCurrency, goal.currency)}
+                        {goal.isComplete && <p className="mt-1 text-xs text-primary-400">Coberta hoje</p>}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-dark-text-secondary">
-                        {formatCurrency(goal.targetAmountBrl)}
-                        {goal.currency && goal.currency !== 'BRL' && <p className="mt-1 text-xs text-dark-text-muted">{formatCurrency(goal.targetAmount, goal.currency)}{goal.marginPct ? ` + ${goal.marginPct}%` : ''}</p>}
+                        {formatCurrency(goal.targetAmount, goal.currency)}
+                        {!!goal.marginPct && <p className="mt-1 text-xs text-dark-text-muted">+ {goal.marginPct}% de margem</p>}
                       </td>
                       <td className="px-4 py-2.5 text-right text-dark-text-secondary">
-                        {formatMonthKey(goal.targetMonth!)}
+                        {formatMonthKey(targetMonth)}
                       </td>
                       <td className="px-5 py-2.5 text-right">
                         {late ? (
-                          <span className="text-rose-400">prazo vencido</span>
-                        ) : outlook?.mode === 'projection' ? (
-                          <span
-                            className={`tabular-nums ${
-                              outlook.gap >= 0 ? 'text-primary-400' : 'text-amber-300'
-                            }`}
-                          >
-                            {formatCurrency(outlook.value)}
-                            <span className="ml-1.5 text-xs text-dark-text-muted">
-                              {outlook.gap >= 0
-                                ? `+ ${formatCurrency(outlook.gap)}`
-                                : `faltam ${formatCurrency(-outlook.gap)}`}
-                            </span>
-                          </span>
+                          <span className="text-rose-400">Prazo vencido</span>
+                        ) : outlook && outlook.remainingInTargetCurrency !== null && !invalidPlan && !cashShortfall ? (
+                          <div className="tabular-nums text-dark-text-secondary">
+                            {formatCurrency(outlook.currentInTargetCurrency, goal.currency)}
+                            <p className={`mt-1 text-xs ${outlook.isComplete ? 'text-primary-400' : 'text-amber-300'}`}>
+                              {outlook.isComplete ? 'Coberta no prazo' : `Faltam ${formatCurrency(outlook.remainingInTargetCurrency, goal.currency)} no prazo`}
+                            </p>
+                          </div>
                         ) : (
-                          <span className="tabular-nums text-dark-text-secondary">
-                            {goal.targetAmountBrl === null ? 'Configure a cotação da moeda' : sourceUnavailable ? 'Revise capacidade ou insuficiência' : 'Prazo fora do horizonte'}
+                          <span className="text-dark-text-secondary">
+                            {!outlook ? 'Prazo fora do horizonte' : invalidPlan ? 'Revise o plano de aportes' : cashShortfall ? 'Falta caixa na projeção' : 'Configure a cotação da moeda'}
                           </span>
                         )}
                       </td>
@@ -663,6 +658,7 @@ export function ForecastView() {
         </Panel>
       )}
 
+      <GoalFundingPanel />
       <ExpectedEventsPanel />
     </div>
   )

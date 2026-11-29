@@ -57,31 +57,55 @@ export function projectGoalSources(input: {
       }
     }
     free += Math.max(0, incomeTotal - incomeAssigned)
-    // As saídas usam primeiro a parcela sem finalidade; depois rateiam as fontes
-    // utilizáveis. É hipótese mensal explícita, não previsão de conta bancária.
-    let expense = Math.max(0, previousAssets * (index > 0 ? 1 + rate : 1) + point.contribution + incomeTotal - point.assets)
-    const freeUsed = Math.min(free, expense); free -= freeUsed; expense -= freeUsed
-    const usable = holdings.reduce((sum, holding) => sum + usableHoldingValue(holding), 0) + Object.values(balances).reduce((sum, value) => sum + value, 0)
-    const fraction = usable > 0 ? Math.min(1, expense / usable) : 0
-    for (const holding of holdings) {
-      const used = usableHoldingValue(holding) * fraction
-      if (holding.pension?.employerBalance !== undefined) {
-        const personal = holding.marketValue - holding.pension.employerBalance
-        holding.pension.employerBalance -= Math.max(0, used - personal)
+    const summarize = () => {
+      const portfolio = holdings.filter((holding) => holdingPurpose(holding) === 'portfolio')
+      const context: GoalContext = {
+        reserveBalance: holdings.filter((holding) => holdingPurpose(holding) === 'emergency_fund').reduce((sum, holding) => sum + usableHoldingValue(holding), 0),
+        investmentsBalance: portfolio.reduce((sum, holding) => sum + usableHoldingValue(holding), 0),
+        holdings: portfolio.map((holding) => ({ ...holding, marketValue: usableHoldingValue(holding) })),
+        classBalances: [...new Set(portfolio.map((holding) => holding.assetClassId))].map((id) => ({ id, name: id, marketValue: portfolio.filter((holding) => holding.assetClassId === id).reduce((sum, holding) => sum + usableHoldingValue(holding), 0) })),
+        goalOwnBalances: balances, assetsBalance: point.properties, debtBalance: point.debt,
       }
-      holding.marketValue -= used
-      if (holding.fx) holding.fx.balance *= 1 - fraction
+      const goals = input.goals.map((goal) => ({
+        ...goal, transactions: [{ id: 'projection', amount: balances[goal.id], date: `${point.month}-01`, kind: 'opening_balance' as const }],
+      }))
+      return summarizeGoals(goals, context, point.month, input.exchangeSettings)
     }
-    for (const id of Object.keys(balances)) balances[id] *= 1 - fraction
-    const portfolio = holdings.filter((holding) => holdingPurpose(holding) === 'portfolio')
-    const context: GoalContext = {
-      reserveBalance: holdings.filter((holding) => holdingPurpose(holding) === 'emergency_fund').reduce((sum, holding) => sum + usableHoldingValue(holding), 0),
-      investmentsBalance: portfolio.reduce((sum, holding) => sum + usableHoldingValue(holding), 0),
-      holdings: portfolio.map((holding) => ({ ...holding, marketValue: usableHoldingValue(holding) })),
-      classBalances: [...new Set(portfolio.map((holding) => holding.assetClassId))].map((id) => ({ id, name: id, marketValue: portfolio.filter((holding) => holding.assetClassId === id).reduce((sum, holding) => sum + usableHoldingValue(holding), 0) })),
-      goalOwnBalances: balances, assetsBalance: point.properties, debtBalance: point.debt,
+
+    let expense = Math.max(0, previousAssets * (index > 0 ? 1 + rate : 1) + point.contribution + incomeTotal - point.assets)
+    const freeUsed = Math.min(free, expense)
+    free -= freeUsed
+    expense -= freeUsed
+    let goals = summarize()
+    if (expense > 0) {
+      // Cada posição pode ter uma parte destinada e outra disponível para as saídas gerais.
+      const allocatedByHolding = new Map<string, number>()
+      for (const goal of goals) for (const allocation of goal.holdingAllocations) {
+        allocatedByHolding.set(allocation.holdingId, (allocatedByHolding.get(allocation.holdingId) ?? 0) + allocation.allocated)
+      }
+      const portions = holdings.map((holding) => {
+        const usable = usableHoldingValue(holding)
+        const reserved = Math.min(usable, allocatedByHolding.get(holding.id) ?? 0)
+        return { holding, reserved, unassigned: usable - reserved }
+      })
+      const unassignedTotal = portions.reduce((sum, portion) => sum + portion.unassigned, 0)
+      const reservedTotal = portions.reduce((sum, portion) => sum + portion.reserved, 0) + Object.values(balances).reduce((sum, value) => sum + value, 0)
+      const unassignedFraction = unassignedTotal > 0 ? Math.min(1, expense / unassignedTotal) : 0
+      const reservedFraction = reservedTotal > 0 ? Math.min(1, Math.max(0, expense - unassignedTotal) / reservedTotal) : 0
+      for (const { holding, reserved, unassigned } of portions) {
+        const used = unassigned * unassignedFraction + reserved * reservedFraction
+        if (used <= 0) continue
+        if (holding.pension?.employerBalance !== undefined) {
+          const personal = holding.marketValue - holding.pension.employerBalance
+          holding.pension.employerBalance -= Math.max(0, used - personal)
+        }
+        if (holding.fx) holding.fx.balance *= 1 - used / holding.marketValue
+        holding.marketValue -= used
+      }
+      for (const id of Object.keys(balances)) balances[id] *= 1 - reservedFraction
+      goals = summarize()
     }
     previousAssets = point.assets
-    return { month: point.month, goals: summarizeGoals(input.goals.map((goal) => ({ ...goal, transactions: [{ id: 'projection', amount: balances[goal.id], date: `${point.month}-01`, kind: 'opening_balance' }] })), context, point.month, input.exchangeSettings) }
+    return { month: point.month, goals }
   })
 }

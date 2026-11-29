@@ -117,13 +117,21 @@ function FundingGroup({ group, items, currentMonth, save }: { group: Group; item
     {expiredDeadline && <p className="mt-2 text-xs text-amber-200">Há metas com prazo vencido. Revise seus prazos em Patrimônio; elas ficam fora do ritmo mensal.</p>}
     {editing && <IncomeEditor group={group} items={items} currentMonth={currentMonth} save={save} onClose={() => setEditing(false)} />}
     <details className="mt-4"><summary className="cursor-pointer text-xs font-medium text-dark-text-secondary">Ver divisão por meta e origem das entradas</summary>
-      <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-dark-text-muted"><th className="py-2 text-left font-medium">Meta / prazo</th><th className="p-2 text-right font-medium">Guardado</th><th className="p-2 text-right font-medium">Falta sem entradas</th><th className="p-2 text-right font-medium">Entradas destinadas</th><th className="p-2 text-right font-medium">Falta com entradas</th></tr></thead>
+      <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-dark-text-muted"><th className="py-2 text-left font-medium">Meta / prazo</th><th className="p-2 text-right font-medium">Guardado</th><th className="p-2 text-right font-medium">Falta sem entradas</th><th className="p-2 text-right font-medium">Cobertura em reais</th><th className="p-2 text-right font-medium">Falta com entradas</th></tr></thead>
         <tbody>{group.rows.map((row) => <tr key={row.goal.id} className="border-t border-dark-border-subtle"><td className="py-3 pr-3"><p className="font-medium text-dark-text">{row.goal.name}</p><p className="mt-1 text-dark-text-muted">{row.goal.targetMonth ? formatMonthKey(row.goal.targetMonth) : 'Sem prazo'}</p>
           {row.sources.map((source) => <p key={source.item.id} className="mt-1 text-dark-text-muted">{source.item.event.name} · {formatMonthKey(source.item.month)}: {formatCurrency(source.expected)} previstos{source.received > 0 ? ' · ' + formatCurrency(source.received) + ' recebidos associados' : ''}{!source.inTime ? ' · após o prazo' : ''}{source.item.cancelled ? ' · cancelada' : ''}{source.item.overdue && source.expected > 0 ? ' · atrasada' : ''}</p>)}
           {row.covered !== null && row.expected > row.covered + 0.005 && <p className="mt-1 text-dark-text-muted">{formatCurrency(row.expected - row.covered)} acima do que falta; essa sobra não é redistribuída automaticamente.</p>}
           {row.goal.currency && row.goal.currency !== 'BRL' && <p className="mt-1 text-dark-text-muted">Objetivo {formatCurrency(row.goal.targetAmount, row.goal.currency)}{row.goal.marginPct ? ` + ${row.goal.marginPct}% de margem` : ''}{row.goal.targetAmountBrl === null ? ' · cotação pendente' : ' · equivalente pelo câmbio utilizado'}</p>}
           {row.received > 0 && <p className="mt-1 text-dark-text-secondary">Recebido só conta como guardado quando destinado à meta em Patrimônio.</p>}
-        </td><td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.goal.current)}</td><td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.goal.remaining)}</td><td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.covered)}</td><td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.conditionalRemaining)}{row.monthlyWithIncome !== null && <p className="mt-1 text-dark-text-muted">{formatCurrency(row.monthlyWithIncome)}/mês</p>}</td></tr>)}</tbody>
+        </td>
+          <td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.goal.currentInTargetCurrency, row.goal.currency)}</td>
+          <td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.goal.remainingInTargetCurrency, row.goal.currency)}</td>
+          <td className="p-2 text-right align-top tabular-nums">{formatCurrency(row.covered)}</td>
+          <td className="p-2 text-right align-top tabular-nums">
+            {formatCurrency(row.conditionalRemainingInTargetCurrency, row.goal.currency)}
+            {row.monthlyWithIncome !== null && row.monthlyWithIncome > 0 && <p className="mt-1 text-dark-text-muted">{formatCurrency(row.monthlyWithIncome)}/mês</p>}
+          </td>
+        </tr>)}</tbody>
       </table></div>
     </details>
   </section>
@@ -137,7 +145,7 @@ export function GoalFundingPanel() {
   const capacity = contributionPlan(scenarios.activeScenario, investments.holdings, investments.goals, debts.debts).capacity
   const needed = funding.groups.reduce((sum, group) => sum + group.monthlyWithoutIncome, 0)
   if (!funding.groups.length) return null
-  return <Panel><PanelHeader title="Metas e entradas previstas" icon={<Flag size={16} />} description="Agrupe objetivos e divida cada entrada entre eles. Valores em reais; metas em euro e dólar usam a cotação de Configurações, custos e margem. Entradas previstas não aumentam o dinheiro guardado." actions={<SecondaryButton onClick={() => setGrouping(!grouping)}>Organizar grupos</SecondaryButton>} />
+  return <Panel><PanelHeader title="Metas e entradas previstas" icon={<Flag size={16} />} description="Divida entradas previstas entre suas metas. Os totais dos grupos e as destinações usam reais." actions={<SecondaryButton onClick={() => setGrouping(!grouping)}>Organizar grupos</SecondaryButton>} />
     {grouping && <GroupEditor goals={investments.goals.filter((goal) => !goal.archivedAt && goal.kind === 'funding')} save={funding.saveGroups} onClose={() => setGrouping(false)} />}
     <p className={`mt-3 text-xs ${needed > capacity ? 'text-amber-200' : 'text-dark-text-secondary'}`}>As metas com prazo e cotação exigem juntas {formatCurrency(needed)}/mês sem entradas{funding.groups.some((group) => group.unpriced) ? ' (parcial: há metas sem cotação)' : ''}; capacidade do plano: {formatCurrency(capacity)}. {needed > capacity ? `Faltam ${formatCurrency(needed - capacity)}/mês. Revise prazos, alvos ou o aporte.` : 'Este ritmo é necessidade, não aporte reservado. Defina os destinos em Planejar.'}</p>
     <div className="mt-4 space-y-3">{funding.groups.map((group) => <FundingGroup key={group.name} group={group} items={items} currentMonth={activeCycle.month} save={funding.saveAllocation} />)}</div>
