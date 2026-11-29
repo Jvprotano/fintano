@@ -53,6 +53,33 @@ type SortState = { key: SortKey; dir: 'asc' | 'desc' }
 const TABLE_COLS =
   'grid-cols-[minmax(140px,1.4fr)_84px_64px_92px_128px_104px_104px_104px_minmax(72px,0.8fr)_56px]'
 
+function CardDescriptionInput({ description, onSave, className }: {
+  description: string
+  onSave: (description: string) => boolean
+  className: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  return (
+    <input
+      aria-label="Descrição"
+      className={className}
+      value={draft ?? description}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft === null) return
+        const nextDescription = draft.trim()
+        if (nextDescription === description || onSave(nextDescription)) setDraft(null)
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+        event.preventDefault()
+        event.currentTarget.blur()
+      }}
+    />
+  )
+}
+
 export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => void }) {
   const {
     entries,
@@ -422,7 +449,11 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                   </summary>
                   <div className="grid grid-cols-2 gap-3 border-t border-dark-border-subtle p-3">
                     <FormField label="Descrição" className="col-span-2">
-                      <input value={entry.description} onChange={(event) => updateEntry(entry.id, { description: event.target.value })} className="app-field w-full px-3 py-2 text-sm" />
+                      <CardDescriptionInput
+                        description={entry.description}
+                        onSave={(description) => updateEntry(entry.id, { description })}
+                        className="app-field w-full px-3 py-2 text-sm"
+                      />
                     </FormField>
                     <FormField label="Data real">
                       <input value={entry.purchaseDate} onChange={(event) => updateEntry(entry.id, { purchaseDate: event.target.value })} className="app-field w-full px-3 py-2 text-sm" />
@@ -525,10 +556,9 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                             Pago
                           </span>
                         )}
-                        <input
-                          value={entry.description}
-                          onChange={(e) => updateEntry(entry.id, { description: e.target.value })}
-                          aria-label="Descrição"
+                        <CardDescriptionInput
+                          description={entry.description}
+                          onSave={(description) => updateEntry(entry.id, { description })}
                           className={`${cellClass} font-medium`}
                         />
                       </div>
