@@ -19,6 +19,7 @@ import { CardImportPanel } from './cards/CardImportPanel'
 import { CardSummaryPanels } from './cards/CardSummaryPanels'
 import { CardAreaCell } from './cards/CardAreaCell'
 import { CardEntryForm } from './cards/CardEntryForm'
+import { InstallmentAdvanceDialog } from './cards/InstallmentAdvanceDialog'
 import { InvoiceCreditForm } from './cards/InvoiceCreditForm'
 import { InvoicePaymentReview } from './cards/InvoicePaymentReview'
 import {
@@ -110,7 +111,6 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
   const [replaceOnImport, setReplaceOnImport] = useState(false)
 
   const [anticipateId, setAnticipateId] = useState<string | null>(null)
-  const [anticipateCount, setAnticipateCount] = useState(1)
   const [showPaySummary, setShowPaySummary] = useState(false)
   const [paymentReviewRevision, setPaymentReviewRevision] = useState<string | null>(null)
   const [paymentError, setPaymentError] = useState('')
@@ -205,13 +205,6 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
       installmentTotal: installmentTotal || undefined,
       remainingAmount: buildRemainingAmount(entry.amount, installmentCurrent, installmentTotal),
     })
-  }
-
-  const handleAnticipate = () => {
-    if (!anticipatingEntry || anticipateMax < 1) return
-    if (!anticipateInstallments(anticipatingEntry.id, Math.min(Math.max(1, anticipateCount), anticipateMax))) return
-    setAnticipateId(null)
-    setAnticipateCount(1)
   }
 
   const handlePayInvoice = () => {
@@ -390,67 +383,6 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
             <InvoiceCreditForm cycle={visibleCycle} cashCycleMonth={activeCycle.month} knownCards={knownCards} paidCards={visibleCycle === 'current' ? paidCards : []} onAdd={addSelectedEntry} onCancel={() => setShowCreditForm(false)} />
           )}
 
-          {anticipatingEntry && anticipateMax > 0 && (
-            <div className="flex flex-wrap items-center gap-3 border-b border-amber-500/20 bg-amber-500/[0.07] px-4 py-3">
-              <FastForward size={15} className="shrink-0 text-amber-300" />
-              <div className="text-sm text-dark-text">
-                Antecipar parcelas de <strong>{anticipatingEntry.description}</strong>
-                <span className="text-dark-text-muted">
-                  {' '}
-                  ({anticipatingEntry.installmentCurrent}/{anticipatingEntry.installmentTotal} ·{' '}
-                  {anticipateMax} restante{anticipateMax > 1 ? 's' : ''})
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={anticipateMax}
-                  value={anticipateCount}
-                  onChange={(event) =>
-                    setAnticipateCount(
-                      Math.min(anticipateMax, Math.max(1, Number(event.target.value) || 1)),
-                    )
-                  }
-                  aria-label="Quantidade de parcelas"
-                  className="w-16 rounded-md border border-dark-border bg-dark-input px-2 py-1.5 text-center text-sm text-dark-text outline-none transition-all focus:border-amber-400"
-                />
-                <span className="text-xs text-dark-text-muted">
-                  parcela{anticipateCount > 1 ? 's' : ''} ·{' '}
-                  {formatCurrency(anticipateCount * anticipatingEntry.amount)}
-                </span>
-                {anticipateMax > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setAnticipateCount(anticipateMax)}
-                    aria-pressed={anticipateCount === anticipateMax}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      anticipateCount === anticipateMax
-                        ? 'border-amber-400/35 bg-amber-400/10 text-amber-200'
-                        : 'border-dark-border bg-dark-surface/70 text-dark-text-muted hover:border-amber-400/30 hover:text-amber-200'
-                    }`}
-                  >
-                    Todas ({anticipateMax})
-                  </button>
-                )}
-              </div>
-              <div className="ml-auto flex items-center gap-2">
-                <SecondaryButton onClick={handleAnticipate}>
-                  {anticipateCount === anticipateMax && anticipateMax > 1
-                    ? 'Antecipar todas'
-                    : 'Antecipar'}
-                </SecondaryButton>
-                <button
-                  type="button"
-                  onClick={() => setAnticipateId(null)}
-                  className="rounded-lg px-3 py-1.5 text-sm text-dark-text-muted transition-colors hover:text-dark-text"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="md:hidden">
             {accounts.length > 0 && <CardEntryForm cycle={visibleCycle} knownCards={knownCards} paidCards={visibleCycle === 'current' ? paidCards : []} onAdd={addSelectedEntry} />}
             <div className="space-y-2 p-3">
@@ -516,7 +448,7 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                     </div>
                     <div className="col-span-2 flex flex-wrap gap-2 border-t border-dark-border-subtle pt-3">
                       <button type="button" onClick={() => updateEntry(entry.id, { isPrepaid: !entry.isPrepaid })} className="min-h-10 rounded-lg border border-dark-border px-3 text-xs font-medium text-dark-text-secondary"><HandCoins size={14} className="mr-1 inline" />{entry.isPrepaid ? 'Desfazer antecipação' : 'Marcar como pago'}</button>
-                      {visibleCycle === 'current' && !entry.isRecurring && (entry.installmentCurrent ?? 0) > 0 && (entry.installmentCurrent ?? 0) < (entry.installmentTotal ?? 0) && <button type="button" onClick={() => { setAnticipateId(entry.id); setAnticipateCount(1) }} className="min-h-10 rounded-lg border border-dark-border px-3 text-xs text-dark-text-secondary"><FastForward size={14} className="mr-1 inline" />Antecipar parcelas</button>}
+                      {visibleCycle === 'current' && !entry.isRecurring && (entry.installmentCurrent ?? 0) > 0 && (entry.installmentCurrent ?? 0) < (entry.installmentTotal ?? 0) && <button type="button" aria-haspopup="dialog" onClick={() => setAnticipateId(entry.id)} className="min-h-10 rounded-lg border border-dark-border px-3 text-xs text-dark-text-secondary"><FastForward size={14} className="mr-1 inline" />Antecipar parcelas</button>}
                       <button type="button" onClick={() => handleDelete(entry)} className="min-h-10 rounded-lg border border-rose-500/25 px-3 text-xs text-rose-300"><Trash2 size={14} className="mr-1 inline" />Remover</button>
                     </div>
                   </div>
@@ -699,10 +631,9 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                           (entry.installmentCurrent ?? 0) > 0 &&
                           (entry.installmentCurrent ?? 0) < (entry.installmentTotal ?? 0) && (
                             <button
-                              onClick={() => {
-                                setAnticipateId(entry.id)
-                                setAnticipateCount(1)
-                              }}
+                              type="button"
+                              aria-haspopup="dialog"
+                              onClick={() => setAnticipateId(entry.id)}
                               className="flex h-7 w-7 items-center justify-center rounded-md text-dark-text-muted opacity-100 transition-all hover:bg-amber-500/15 hover:text-amber-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100"
                               title="Antecipar parcelas"
                             >
@@ -752,6 +683,16 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
         </div>
       )}
       </Panel>
+
+      {anticipatingEntry && anticipateMax > 0 && (
+        <InstallmentAdvanceDialog
+          key={anticipatingEntry.id}
+          entry={anticipatingEntry}
+          max={anticipateMax}
+          onConfirm={(count) => anticipateInstallments(anticipatingEntry.id, count)}
+          onClose={() => setAnticipateId(null)}
+        />
+      )}
 
       {entryError && <p role="alert" className="text-xs text-rose-200">{entryError}</p>}
       <CardSummaryPanels

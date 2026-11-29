@@ -42,6 +42,11 @@
     scroll-behavior: smooth;
   }
 
+  html:has(dialog.app-modal[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
   body {
     margin: 0;
     font-family: var(--font-sans);

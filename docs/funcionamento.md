@@ -118,6 +118,8 @@ Os filtros permanecem ao alternar Este ciclo/Próximo ciclo, durante a permanên
 
 O texto livre de pessoa/observação seleciona compras, sem atribuir ou dividir automaticamente valores entre pessoas. Tela e relatório usam o mesmo cálculo em centavos: o total das compras inclui as pagas/antecipadas, enquanto o valor a pagar exclui antecipações e faturas já pagas. Uma compra antecipada em fatura paga é descontada uma única vez. Abatimentos reduzem apenas a parte pessoal ainda devida na mesma identidade de cartão e vencimento; excedentes não reduzem outras faturas nem a parte de outras pessoas. Na consulta filtrada, somente os lançamentos exibidos participam do cálculo. Essas explicações não são incluídas no documento compartilhável. A exportação é somente leitura e não altera o backup. Sem lançamentos ou com filtros inválidos, não permite gerar o relatório. Se o navegador bloquear a nova aba, a aplicação orienta a liberá-la.
 
+**Antecipar parcelas**, na linha de uma compra parcelada em **Este ciclo**, abre um modal sobre a lista. Escolha a quantidade ou use **Todas**, confira o valor e selecione **Confirmar antecipação**. **Cancelar** ou Escape fecha sem registrar a antecipação. A lista mantém a posição de rolagem.
+
 Separar total a pagar ao banco, parte pessoal, valores de terceiros e valores antecipados. Antecipação é dinheiro já pago; recompensa é abatimento sem nova saída. Créditos excedentes passam para a próxima fatura sem repetir movimento de caixa.
 
 O envelope Cartão inclui seus itens filhos. Não somar novamente seus detalhes ou contabilizar a mesma compra como conta e fatura.

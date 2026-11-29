@@ -16,7 +16,7 @@ Cartões concentra período, saldo a pagar, busca, filtros e ações em um paine
 
 Nenhuma pendência de implementação registrada para o calendário independente por cartão. O funcionamento atual e o ajuste explícito das faturas estão em [funcionamento](funcionamento.md); o contrato de persistência está em [dados e backup](dados-e-backup.md).
 
-Cartões permite combinar busca, cartão, pessoa/observação, participação, parcelamento/assinatura/abatimento, área, pagamento, datas e valores na lista do ciclo. A consulta preserva os resumos completos e mostra os totais do recorte. Sem pendências de implementação para essa ampliação; detalhes em [funcionamento](funcionamento.md).
+Cartões permite combinar busca, cartão, pessoa/observação, participação, parcelamento/assinatura/abatimento, área, pagamento, datas e valores na lista do ciclo. A consulta preserva os resumos completos e mostra os totais do recorte. A antecipação de parcelas abre um modal na posição atual da lista. Sem pendências de implementação para esses ajustes; detalhes em [funcionamento](funcionamento.md).
 
 Metas já permitem acompanhar automaticamente 100% de uma posição, além de destinar valores fixos, e mostram quanto falta em reais junto ao percentual alcançado. Patrimônio resume o total que falta nas metas ativas, incluindo indicadores, e quanto guardar por mês conforme o prazo individual, com composição por meta e indicação de necessidades ainda sem cotação, alvo ou prazo válido. Futuro aparece antes de Histórico na navegação, com o mesmo destaque das demais abas, e começa por Projeção e premissas, aberto ao entrar para consultar os gráficos. Sem pendências de implementação para esses ajustes; o uso está descrito em [funcionamento](funcionamento.md).
 
