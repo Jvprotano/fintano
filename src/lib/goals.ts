@@ -189,6 +189,20 @@ export function holdingAllocationValue(inclusion: GoalInclusion, holding: GoalCo
   return Math.max(0, finiteNumber(inclusion.amount, holding.marketValue))
 }
 
+/** Limite de destinação depois de respeitar os vínculos das outras metas. */
+export function holdingAllocationCapacity(
+  holding: GoalContext['holdings'][number],
+  otherAllocations: GoalInclusion[],
+) {
+  const claimedByOthers = otherAllocations.reduce((sum, inclusion) => sum + holdingAllocationValue(inclusion, holding), 0)
+  const maximum = Math.max(0, holding.marketValue - claimedByOthers)
+  const rate = holding.fx && holding.fx.balance > 0 && holding.marketValue > 0
+    ? holding.marketValue / holding.fx.balance
+    : holding.fx?.rate ?? 1
+
+  return { maximum, rate }
+}
+
 function resolveHoldingAllocations(
   goal: FinancialGoal,
   context: GoalContext,

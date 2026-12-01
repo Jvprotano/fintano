@@ -26,7 +26,7 @@ import {
   type FinancialHolding,
   type InvestmentPurpose,
 } from '../lib/investments'
-import { holdingAllocationValue, isFullHoldingAllocation, normalizeGoal, summarizeGoals, type GoalContext } from '../lib/goals'
+import { holdingAllocationCapacity, isFullHoldingAllocation, normalizeGoal, summarizeGoals, type GoalContext } from '../lib/goals'
 import { finiteNumber, ledgerBalance, ledgerOperationDates, monthKey, nowIso, uid } from '../lib/shared'
 import { useExchangeRates } from './useExchangeRates'
 const DEFAULT_EMERGENCY_FUND: EmergencyFundState = {
@@ -601,13 +601,10 @@ export function useInvestments(
         // Vínculos arquivados também são preservados para permitir sua restauração.
         if ((amount === 'full' && otherAllocations.length > 0) ||
           (requestedAmount > 0 && otherAllocations.some(isFullHoldingAllocation))) return prev
-        const claimedByOthers = otherAllocations.reduce(
-            (sum, inclusion) =>
-              sum + holdingAllocationValue(inclusion, { ...holding, marketValue: usableHoldingValue(holding) }),
-            0,
-          )
-        const maximum = Math.max(0, usableHoldingValue(holding) - claimedByOthers)
-        const rate = holding.fx && holding.fx.balance > 0 ? usableHoldingValue(holding) / holding.fx.balance : holding.fx?.rate ?? 1
+        const { maximum, rate } = holdingAllocationCapacity(
+          { ...holding, marketValue: usableHoldingValue(holding) },
+          otherAllocations,
+        )
         // O equivalente legado em BRL já foi arredondado em centavos. Arredondar
         // também na moeda nativa evita perder um centavo ao fixar a mesma parcela.
         const nativeMaximum = Math.round(maximum / rate * 100) / 100
