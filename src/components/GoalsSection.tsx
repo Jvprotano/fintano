@@ -56,7 +56,31 @@ function TrackingSourcePicker({ selected, onToggle, classes, hasAssets, hasDebts
 
 function FundingSources({ goal }: { goal: GoalSummary }) {
   const { summary, goals, setGoalHoldingAllocation } = useInvestmentsStore()
+  const storageKey = `fintano.goal-hidden-holdings.${goal.id}`
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+      return Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []
+    } catch {
+      return []
+    }
+  })
   const holdings = summary.allHoldings.filter((holding) => holding.purpose !== 'emergency_fund')
+  const linkedIds = new Set(goal.includes?.filter((item) => item.type === 'holding').map((item) => item.id))
+  const hiddenHoldings = holdings.filter((holding) => hiddenIds.includes(holding.id) && !linkedIds.has(holding.id))
+  const visibleHoldings = holdings.filter((holding) => !hiddenHoldings.includes(holding))
+
+  function setHoldingHidden(holdingId: string, hidden: boolean) {
+    const next = hiddenIds.filter((id) => id !== holdingId)
+    if (hidden) next.push(holdingId)
+    try {
+      if (next.length > 0) localStorage.setItem(storageKey, JSON.stringify(next))
+      else localStorage.removeItem(storageKey)
+    } catch {
+      // A preferência ainda vale enquanto esta seção estiver aberta.
+    }
+    setHiddenIds(next)
+  }
 
   if (holdings.length === 0) {
     return <div className="rounded-lg border border-dashed border-dark-border p-3 text-xs leading-relaxed text-dark-text-muted">
@@ -66,7 +90,7 @@ function FundingSources({ goal }: { goal: GoalSummary }) {
   }
 
   return <div className="space-y-2">
-    {holdings.map((holding) => {
+    {visibleHoldings.map((holding) => {
       const inclusion = goal.includes?.find(
         (item) => item.type === 'holding' && item.id === holding.id,
       )
@@ -120,6 +144,7 @@ function FundingSources({ goal }: { goal: GoalSummary }) {
           </p>}
           {full && <p className="mt-1 text-xs text-dark-text-muted">Aportes, resgates e rendimentos atualizam esta meta automaticamente.</p>}
           {otherGoals.length > 0 && <p className="mt-1 text-xs text-dark-text-muted">Para usar 100%, remova antes o vínculo em: {otherGoals.map((item) => `${item.name}${item.archivedAt ? ' (arquivada)' : ''}`).join(', ')}.</p>}
+          {!inclusion && <button type="button" onClick={() => setHoldingHidden(holding.id, true)} aria-label={`Ocultar ${holding.name} nesta meta`} className="mt-2 text-xs text-dark-text-secondary hover:text-dark-text hover:underline">Ocultar nesta meta</button>}
         </div>
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-xs text-dark-text-secondary">
@@ -143,6 +168,15 @@ function FundingSources({ goal }: { goal: GoalSummary }) {
         </div>
       </div>
     })}
+    {hiddenHoldings.length > 0 && <details className="rounded-lg border border-dark-border/60 bg-dark-input/25 p-3">
+      <summary className="cursor-pointer text-xs font-medium text-dark-text-secondary">Posições ocultas ({hiddenHoldings.length})</summary>
+      <ul className="mt-2 divide-y divide-dark-border/60">
+        {hiddenHoldings.map((holding) => <li key={holding.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+          <span className="min-w-0 text-dark-text">{holding.name}{holding.institution && <span className="text-dark-text-muted"> · {holding.institution}</span>}</span>
+          <button type="button" onClick={() => setHoldingHidden(holding.id, false)} aria-label={`Mostrar ${holding.name} nesta meta`} className="shrink-0 text-dark-text-secondary hover:text-dark-text hover:underline">Mostrar nesta meta</button>
+        </li>)}
+      </ul>
+    </details>}
   </div>
 }
 
