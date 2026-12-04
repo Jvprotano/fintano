@@ -187,7 +187,7 @@ function TabBar({
 }) {
   return (
     <nav
-      className={`grid grid-cols-3 gap-1 rounded-2xl border border-dark-border/90 bg-dark-card/85 p-1.5 shadow-inner shadow-black/20 sm:grid-cols-7 ${className}`}
+      className={`flex flex-wrap items-center gap-1 rounded-2xl border border-dark-border/90 bg-dark-card/85 p-1.5 shadow-inner shadow-black/20 ${className}`}
       aria-label="Navegação principal"
     >
       {VIEWS.map(({ id, label, icon: Icon }) => {
@@ -198,10 +198,10 @@ function TabBar({
             type="button"
             onClick={() => setActiveView(id)}
             aria-current={active ? 'page' : undefined}
-            className={`inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-medium transition-[background-color,border-color,color,box-shadow] sm:text-sm ${
+            className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-all duration-200 sm:text-sm ${
               active
-                ? 'border-primary-500/25 bg-primary-500/[0.12] text-primary-100 shadow-sm shadow-black/20'
-                : 'border-transparent text-dark-text-muted hover:bg-white/[0.025] hover:text-dark-text'
+                ? 'border-primary-400/30 bg-gradient-to-b from-primary-400/[0.16] to-primary-500/[0.08] text-primary-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.18)]'
+                : 'border-transparent text-dark-text-muted hover:bg-white/[0.045] hover:text-dark-text'
             }`}
           >
             <Icon size={15} className="shrink-0" />
