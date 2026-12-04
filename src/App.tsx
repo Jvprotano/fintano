@@ -187,7 +187,7 @@ function TabBar({
 }) {
   return (
     <nav
-      className={`flex flex-wrap items-center gap-1 rounded-2xl border border-dark-border/90 bg-dark-card/85 p-1.5 shadow-inner shadow-black/20 ${className}`}
+      className={`flex w-max min-w-max flex-nowrap items-center gap-1 rounded-2xl border border-dark-border/90 bg-dark-card/85 p-1.5 shadow-inner shadow-black/20 ${className}`}
       aria-label="Navegação principal"
     >
       {VIEWS.map(({ id, label, icon: Icon }) => {
@@ -477,7 +477,7 @@ function AppShell() {
             <span>FinTano</span>
           </div>
 
-          <TabBar activeView={activeView} setActiveView={setActiveView} className="hidden xl:grid" />
+          <TabBar activeView={activeView} setActiveView={setActiveView} className="hidden xl:flex" />
 
           <div className="flex items-center gap-2">
             <div className="hidden sm:block">
@@ -538,8 +538,8 @@ function AppShell() {
             </button>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 xl:hidden">
-          <TabBar activeView={activeView} setActiveView={setActiveView} className="flex-1" />
+        <div className="flex items-center justify-between gap-3 overflow-x-auto xl:hidden">
+          <TabBar activeView={activeView} setActiveView={setActiveView} className="flex-none" />
         </div>
         <div className="sm:hidden">
           <CycleIndicator />
