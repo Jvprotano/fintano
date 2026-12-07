@@ -66,10 +66,17 @@ export interface CycleInvoiceCash {
   /** Total cheio da fatura, incluindo terceiros. null quando não foi preservado. */
   total: number | null
   personalTotal: number
+  /** Parte pessoal já coberta por dinheiro reservado fora do caixa deste ciclo. */
+  personalReservedTotal?: number
   paid: boolean
   /** false quando uma versão antiga já girou a fatura e não deixou snapshot do valor pago. */
   amountKnown: boolean
   missingInvoices?: { accountId: string; dueMonth: string }[]
+}
+
+/** Parte pessoal da fatura que ainda precisa ser coberta pelo caixa do ciclo. */
+export function personalInvoiceAfterReservations(invoice: CycleInvoiceCash): number {
+  return Math.max(0, invoice.personalTotal - Math.min(invoice.personalTotal, invoice.personalReservedTotal ?? 0))
 }
 
 export interface CardCycleAccounting {
@@ -343,6 +350,13 @@ function latestPaidSpendingForMonth(
   return null
 }
 
+function reservedPersonalInEntries(entries: CreditCardEntry[]): number {
+  return entries.reduce((sum, entry) =>
+    entry.entryType !== 'invoiceCredit' && entry.isReserved && !entry.isPrepaid
+      ? sum + entry.personalAmount
+      : sum, 0)
+}
+
 function resolveInvoice(input: {
   dueMonth: string
   currentDueMonth: string
@@ -350,6 +364,7 @@ function resolveInvoice(input: {
   currentPersonalTotal: number
   nextTotal: number
   nextPersonalTotal: number
+  entries: CreditCardEntry[]
   paidInvoices: PaidInvoiceSnapshot[]
 }): CycleInvoiceCash {
   const {
@@ -359,14 +374,23 @@ function resolveInvoice(input: {
     currentPersonalTotal,
     nextTotal,
     nextPersonalTotal,
+    entries,
     paidInvoices,
   } = input
+
+  const reservedForDueMonth = (month: string, cycle: CreditCardCycle) => {
+    const snapshot = latestPaidInvoiceForDueMonth(paidInvoices, month)
+    if (snapshot) return Math.min(reservedPersonalInEntries(snapshot.entries ?? []), snapshot.personalTotal)
+    const matching = entries.filter((entry) => entry.dueMonth === month || (!entry.dueMonth && entry.cycle === cycle))
+    return Math.min(reservedPersonalInEntries(matching), summarizeInvoiceEntries(matching).personalTotal)
+  }
 
   if (currentDueMonth === dueMonth) {
     return {
       dueMonth,
       total: currentTotal,
       personalTotal: currentPersonalTotal,
+      personalReservedTotal: reservedForDueMonth(dueMonth, 'current'),
       paid: false,
       amountKnown: true,
     }
@@ -376,6 +400,7 @@ function resolveInvoice(input: {
       dueMonth,
       total: nextTotal,
       personalTotal: nextPersonalTotal,
+      personalReservedTotal: reservedForDueMonth(dueMonth, 'next'),
       paid: false,
       amountKnown: true,
     }
@@ -387,6 +412,7 @@ function resolveInvoice(input: {
       dueMonth,
       total: paidInvoice.total,
       personalTotal: paidInvoice.personalTotal,
+      personalReservedTotal: Math.min(reservedPersonalInEntries(paidInvoice.entries ?? []), paidInvoice.personalTotal),
       paid: true,
       amountKnown: true,
     }
@@ -426,6 +452,7 @@ export function calculateCardCycleAccounting(input: {
       const dueMonths = [...new Set(input.accounts!.map((account) => byCalendar ? cardDueMonthForCycle(account, cycleMonth) : cycleMonth))].sort()
       let total = 0
       let personalTotal = 0
+      let personalReservedTotal = 0
       let amountKnown = true
       let paidCount = 0
       let hasOpenEntries = false
@@ -436,6 +463,7 @@ export function calculateCardCycleAccounting(input: {
         if (snapshot) {
           total += snapshot.total ?? 0
           personalTotal += snapshot.personalTotal
+          personalReservedTotal += Math.min(reservedPersonalInEntries(snapshot.entries ?? []), snapshot.personalTotal)
           amountKnown &&= snapshot.total !== null
           if (snapshot.total === null) missingInvoices.push({ accountId: account.id, dueMonth: month })
           paidCount++
@@ -447,6 +475,7 @@ export function calculateCardCycleAccounting(input: {
         const statement = summarizeInvoiceEntries(accountEntries)
         total += statement.total
         personalTotal += statement.personalTotal
+        personalReservedTotal += Math.min(reservedPersonalInEntries(accountEntries), statement.personalTotal)
       }
       const month = dueMonths[0]
       const legacy = dueMonths.length === 1 && (!byCalendar || input.accounts!.every((account) => account.dueMonthOffset !== 0)) ? paidInvoices.find((item) => !item.accountId && item.dueMonth === month) : undefined
@@ -454,7 +483,7 @@ export function calculateCardCycleAccounting(input: {
         // Um agregado legado é conhecido no total; a composição por cartão permanece desconhecida.
         return legacyInvoiceCash(legacy, entries, paidInvoices)
       }
-      return { dueMonth: month, dueMonths, total: amountKnown ? total : null, personalTotal,
+      return { dueMonth: month, dueMonths, total: amountKnown ? total : null, personalTotal, personalReservedTotal,
         paid: paidCount > 0 && !hasOpenEntries, amountKnown, missingInvoices }
     }
     const spendingMonth = activeCycleMonth
@@ -497,6 +526,7 @@ export function calculateCardCycleAccounting(input: {
     currentPersonalTotal,
     nextTotal,
     nextPersonalTotal,
+    entries,
     paidInvoices,
   })
 
@@ -508,6 +538,7 @@ export function calculateCardCycleAccounting(input: {
     currentPersonalTotal,
     nextTotal,
     nextPersonalTotal,
+    entries,
     paidInvoices,
   })
 

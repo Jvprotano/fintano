@@ -86,6 +86,8 @@ Novas compras em um cartão cuja fatura deste ciclo já foi paga entram no próx
 
 O fechamento permite **Confirmar pendentes e virar ciclo**. A revisão mostra os cartões, meses de vencimento e o valor total ao banco, incluindo faturas anteriores abertas com lançamentos. A confirmação grava os pagamentos e a virada juntos. Créditos excedentes passam uma vez para a fatura seguinte. Também é possível fechar apenas o ciclo e deixar faturas com lançamentos em aberto.
 
+No Ciclo, **Minha parte da fatura** e a previsão de caixa descontam a parte pessoal já reservada para pagamento. O total ainda a pagar ao banco permanece integral; reserva não equivale a pagamento e não altera o valor da despesa preservada no Histórico.
+
 Uma fatura sem lançamentos vale R$ 0,00 automaticamente na consulta, no Ciclo e na prévia. Ao pagar faturas ou virar o ciclo, o FinTano pula vencimentos vazios sem registrar pagamento para eles. Se um pagamento antigo foi registrado sem valor total disponível, a leitura continua parcial.
 
 **Faturas dos cartões** mostra as faturas do ciclo com lançamentos, mesmo quando antecipações ou abatimentos zeram o saldo. Pagamentos antigos desse ciclo sem composição continuam visíveis quando há valor movimentado ou o total é desconhecido. Faturas anteriores pendentes continuam disponíveis para confirmação. Se não houver fatura para mostrar, o painel fica oculto.

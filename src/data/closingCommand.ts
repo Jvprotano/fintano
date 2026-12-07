@@ -4,7 +4,7 @@ import { advanceCycleMonth, normalizeActiveCycle } from '../lib/activeCycle'
 import { nowIso, uid } from '../lib/shared'
 import { advanceEmptyInvoicesAtClose, migrateCardIdentityInDocument, payInvoiceInDocument } from '../hooks/useCreditCards'
 import { pendingCardInvoices } from '../lib/cardCycleView'
-import { calculateCardCycleAccounting, normalizePaidInvoiceSnapshots } from '../lib/cardCycleAccounting'
+import { calculateCardCycleAccounting, normalizePaidInvoiceSnapshots, personalInvoiceAfterReservations } from '../lib/cardCycleAccounting'
 import type { CreditCardAccount } from '../types'
 import type { RepositoryDocument } from './repository'
 import type { MonthlyPlan } from '../lib/monthlyPlans'
@@ -80,7 +80,7 @@ export function closeCycleInDocument(
     next = { ...next, collections: { ...next.collections,
       history: (next.collections.history as MonthlySnapshot[]).map((snapshot) => snapshot.month !== input.month ? snapshot : {
         ...snapshot, cardPersonalTotal: afterPayment.invoiceFormedByCycle.personalTotal,
-        cashLeftover: snapshot.cashLeftover + beforePayment.invoiceThisCycle.personalTotal - afterPayment.invoiceThisCycle.personalTotal,
+        cashLeftover: snapshot.cashLeftover + personalInvoiceAfterReservations(beforePayment.invoiceThisCycle) - personalInvoiceAfterReservations(afterPayment.invoiceThisCycle),
       }),
     } }
   }

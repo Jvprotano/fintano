@@ -14,7 +14,7 @@ import { calculateScenario } from '../lib/scenario'
 import { planAsScenario, planFromTemplate } from '../lib/monthlyPlans'
 import { buildCurrentCycleFacts } from '../lib/currentCycleFacts'
 import { calculateAllocationPreview, calculateFinancialCycle } from '../lib/financialCycle'
-import { calculateCardCycleAccounting, cardAdvancePaymentsForMonth } from '../lib/cardCycleAccounting'
+import { calculateCardCycleAccounting, cardAdvancePaymentsForMonth, personalInvoiceAfterReservations } from '../lib/cardCycleAccounting'
 import { calculateMonthlyInvestmentActuals } from '../lib/investmentActuals'
 import { calculateAssetsSummary } from '../lib/assets'
 import { occurrencesInMonth, projectNetWorth } from '../lib/forecast'
@@ -227,7 +227,7 @@ export function useFinancas() {
     .map((tx) => ({ id: tx.id, name: `Amortização · ${debt.name}`, amount: -tx.amount }))), [debts.debts, activeCycle.month])
   const debtExtraPayments = debtPayments.reduce((sum, tx) => sum + tx.amount, 0)
   const currentCycleFacts = useMemo(() => {
-    const invoiceToPay = cardCycleAccounting.invoiceThisCycle.personalTotal
+    const invoiceToPay = personalInvoiceAfterReservations(cardCycleAccounting.invoiceThisCycle)
     const cardAdvancePaid = cardAdvancePaymentsForMonth(cards.entries, cards.paidInvoices, activeCycle.month)
     const costsOnAccount = actuals.summary.rows
       .filter((row) => row.cost.paidWith !== 'card')
@@ -263,6 +263,7 @@ export function useFinancas() {
     metrics,
     actuals.summary,
     cardCycleAccounting.invoiceThisCycle.personalTotal,
+    cardCycleAccounting.invoiceThisCycle.personalReservedTotal,
     cards.entries,
     cards.paidInvoices,
     investmentActuals,
@@ -298,11 +299,11 @@ export function useFinancas() {
         extraExpense: cashFlow.extraExpense + cashFlow.cardAdvancePaid + cashFlow.debtExtraPayments,
         extraExpenseCommitted: cashFlow.extraExpense + cashFlow.cardAdvancePaid + cashFlow.debtExtraPayments + pendingExtraExpense,
         // A reserva usa as faturas com vencimento no próximo mês civil.
-        nextInvoicePersonal: nextInvoiceCash.personalTotal,
+        nextInvoicePersonal: personalInvoiceAfterReservations(nextInvoiceCash),
         plannedNextInvoice: cashFlow.plannedOnCard,
       })
     },
-    [activeCycle.month, nextInvoiceCash.personalTotal, cashFlow,
+    [activeCycle.month, nextInvoiceCash.personalTotal, nextInvoiceCash.personalReservedTotal, cashFlow,
       actuals.summary.rows, actuals.summary.wantRows, metrics.directInvestmentTarget,
       forecastAgenda],
   )
@@ -330,7 +331,7 @@ export function useFinancas() {
     return { ...calculateAllocationPreview({
       month,
       paycheck: nextMetrics.paycheckInAccount,
-      invoice: nextInvoiceCash.personalTotal,
+      invoice: personalInvoiceAfterReservations(nextInvoiceCash),
       costsOnAccount: nextMetrics.costsOnAccount,
       baseInvestment: nextMetrics.directInvestmentTarget,
       // Neste contexto, Desejos fora do cartão são os envelopes que sairão da

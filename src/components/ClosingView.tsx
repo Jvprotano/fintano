@@ -20,6 +20,7 @@ import { usePersistenceStatus } from '../hooks/usePersistenceStatus'
 import { repositoryRevision } from '../data/repositoryCommand'
 import { uid } from '../lib/shared'
 import { pendingCardInvoices } from '../lib/cardCycleView'
+import { personalInvoiceAfterReservations } from '../lib/cardCycleAccounting'
 import { occurrencesInMonth } from '../lib/forecast'
 import { reconcileOccurrence } from '../lib/forecastCoverage'
 import {
@@ -101,7 +102,7 @@ export function ClosingView({
   const confirmedFromPlan = actuals.summary.rows.filter((row) => row.origin === 'confirmed_from_plan').length +
     actuals.summary.wantRows.filter((row) => row.origin === 'confirmed_from_plan').length +
     (actuals.summary.paycheck?.origin === 'confirmed_from_plan' ? 1 : 0)
-  const closingInvoiceDue = cardCycleAccounting.invoiceFormedByCycle.personalTotal
+  const closingInvoiceDue = personalInvoiceAfterReservations(cardCycleAccounting.invoiceFormedByCycle)
   const closingInvoiceTotal = cardCycleAccounting.invoiceFormedByCycle.total
   const invoiceKnown = cardCycleAccounting.invoiceFormedByCycle.amountKnown
   const missingInvoices = cardCycleAccounting.invoiceFormedByCycle.missingInvoices ?? []
@@ -218,6 +219,12 @@ export function ClosingView({
               <dt className="text-dark-text-muted">Faturas que vencem no ciclo</dt>
               <dd className="tabular-nums text-dark-text">{formatCurrency(cashFlow.invoiceToPay)}</dd>
             </div>
+            {(cardCycleAccounting.invoiceThisCycle.personalReservedTotal ?? 0) > 0.005 && (
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-dark-text-muted">Já reservado para essas faturas</dt>
+                <dd className="tabular-nums text-dark-text">{formatCurrency(cardCycleAccounting.invoiceThisCycle.personalReservedTotal ?? 0)}</dd>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <dt className="text-dark-text-muted">Contas comprometidas</dt>
               <dd className="tabular-nums text-dark-text">{formatCurrency(financialCycle.costsCommitted)}</dd>
@@ -412,7 +419,7 @@ export function ClosingView({
                     <PlanComparisonDetail
                       comparison={formatPlanComparison(planComparison.card, closingInvoiceDue)}
                       status={invoiceStatus}
-                      suffix={` · vencimentos em ${(cardCycleAccounting.invoiceFormedByCycle.dueMonths ?? [cardCycleAccounting.invoiceFormedByCycle.dueMonth]).map(formatMonthLong).join(' e ')}`}
+                      suffix={`${(cardCycleAccounting.invoiceFormedByCycle.personalReservedTotal ?? 0) > 0.005 ? ` · ${formatCurrency(cardCycleAccounting.invoiceFormedByCycle.personalReservedTotal!)} já reservados` : ''} · vencimentos em ${(cardCycleAccounting.invoiceFormedByCycle.dueMonths ?? [cardCycleAccounting.invoiceFormedByCycle.dueMonth]).map(formatMonthLong).join(' e ')}`}
                     />
                   )
                 : missingInvoices.length > 0
@@ -484,7 +491,7 @@ export function ClosingView({
                   </strong>
                   {closingInvoiceTotal !== null && (
                     <span className="mt-0.5 block text-xs text-dark-text-muted">
-                      terceiros {formatCurrency(Math.max(0, closingInvoiceTotal - closingInvoiceDue))}
+                      terceiros {formatCurrency(Math.max(0, closingInvoiceTotal - cardCycleAccounting.invoiceFormedByCycle.personalTotal))}
                     </span>
                   )}
                 </div>
