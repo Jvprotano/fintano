@@ -6,6 +6,7 @@ import {
   CreditCard,
   FastForward,
   HandCoins,
+  PiggyBank,
   Pencil,
   Repeat,
   Trash2,
@@ -177,6 +178,7 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
     { label: 'Total das compras', value: filteredTotals.purchases },
     ...[
       { label: 'Já antecipado', value: filteredTotals.prepaid },
+      { label: 'Já reservado', value: filteredTotals.reserved },
       { label: 'Pago em faturas', value: filteredTotals.paid },
       { label: 'Abatimentos aplicados', value: filteredTotals.appliedCredits },
     ].filter(({ value }) => value > 0),
@@ -214,7 +216,7 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
 
   const personalSpendPct =
     settings.personalSpendingLimit > 0
-      ? (summary.currentPersonalTotal / settings.personalSpendingLimit) * 100
+      ? ((summary.currentPersonalTotal - Math.min(summary.currentPersonalReservedTotal, summary.currentPersonalTotal)) / settings.personalSpendingLimit) * 100
       : 0
 
   const handleImport = () => { setImportText(''); setView(importCycle) }
@@ -357,7 +359,7 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
         <StatTile
           label={summary.availablePersonalLimit >= 0 ? 'Limite disponível' : 'Acima do limite'}
           value={formatCurrency(Math.abs(summary.availablePersonalLimit))}
-          detail={`${personalSpendPct.toFixed(0)}% do teto de ${formatCurrency(settings.personalSpendingLimit)}`}
+          detail={`${personalSpendPct.toFixed(0)}% do teto de ${formatCurrency(settings.personalSpendingLimit)}${summary.currentPersonalReservedTotal > 0 ? ` · ${formatCurrency(summary.currentPersonalReservedTotal)} reservados` : ''}`}
           tone={summary.availablePersonalLimit >= 0 ? 'neutral' : 'negative'}
         />
       </div>
@@ -642,7 +644,9 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                       />
                       <div className="flex items-center justify-end gap-0.5">
                         <button
-                          onClick={() => updateEntry(entry.id, { isPrepaid: !entry.isPrepaid })}
+                          onClick={() => updateEntry(entry.id, entry.isPrepaid
+                            ? { isPrepaid: false }
+                            : { isPrepaid: true, isReserved: false })}
                           className={`flex h-7 w-7 items-center justify-center rounded-md transition-all ${
                             entry.isPrepaid
                               ? 'bg-primary-500/15 text-primary-400 hover:bg-primary-500/25'
@@ -655,6 +659,23 @@ export function CreditCardManager({ onOpenSettings }: { onOpenSettings: () => vo
                           }
                         >
                           <HandCoins size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateEntry(entry.id, entry.isReserved
+                            ? { isReserved: false }
+                            : { isReserved: true, isPrepaid: false })}
+                          className={`flex h-7 w-7 items-center justify-center rounded-md transition-all ${
+                            entry.isReserved
+                              ? 'bg-primary-500/15 text-primary-400 hover:bg-primary-500/25'
+                              : 'text-dark-text-muted opacity-100 hover:bg-primary-500/15 hover:text-primary-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100'
+                          }`}
+                          title={entry.isReserved
+                            ? 'Dinheiro reservado — clique para voltar a contar no teto pessoal'
+                            : 'Já tenho reservado (continua na fatura e libera do teto pessoal)'}
+                          aria-label={entry.isReserved ? 'Remover reserva da compra' : 'Marcar dinheiro reservado para esta compra'}
+                        >
+                          <PiggyBank size={15} />
                         </button>
                         {visibleCycle === 'current' &&
                           !entry.isRecurring &&

@@ -176,6 +176,7 @@ export interface CardChargeV7 {
   installmentCount?: number
   recurring?: boolean
   prepaid?: boolean
+  reserved?: boolean
   generatedFromChargeId?: string
   entryType?: 'invoiceCredit'
   creditSource?: 'payment' | 'reward'

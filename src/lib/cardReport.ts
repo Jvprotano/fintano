@@ -16,10 +16,10 @@ export function buildCardReport({ entries, generatedAt = new Date() }: {
   const reference = dueMonths.length ? `Vencimento em ${dueMonths.map(formatMonthLong).join(' e ')}` : 'Vencimento não informado'
   const title = 'Relatório de cartões'
   const summary = `<div class="total"><span>Total a pagar</span><strong>${money(totals.due)}</strong></div>`
-  const details = `<div class="details"><p>Total das compras: ${money(totals.purchases)}</p>${totals.prepaid > 0 ? `<p>Já antecipado: ${money(totals.prepaid)}</p>` : ''}${totals.paid > 0 ? `<p>Pago em faturas: ${money(totals.paid)}</p>` : ''}${totals.appliedCredits > 0 ? `<p>Abatimentos aplicados: ${money(totals.appliedCredits)}</p>` : ''}</div>`
+  const details = `<div class="details"><p>Total das compras: ${money(totals.purchases)}</p>${totals.prepaid > 0 ? `<p>Já antecipado: ${money(totals.prepaid)}</p>` : ''}${totals.reserved > 0 ? `<p>Já reservado: ${money(totals.reserved)}</p>` : ''}${totals.paid > 0 ? `<p>Pago em faturas: ${money(totals.paid)}</p>` : ''}${totals.appliedCredits > 0 ? `<p>Abatimentos aplicados: ${money(totals.appliedCredits)}</p>` : ''}</div>`
   const rows = entries.map((entry) => {
     const credit = entry.entryType === 'invoiceCredit'
-    const status = [credit ? 'Abatimento' : '', entry.paidAt ? `Fatura paga em ${formatDate(entry.paidAt)}` : '', entry.isPrepaid ? 'Compra antecipada' : ''].filter(Boolean).join(' · ')
+    const status = [credit ? 'Abatimento' : '', entry.paidAt ? `Fatura paga em ${formatDate(entry.paidAt)}` : '', entry.isPrepaid ? 'Compra antecipada' : '', entry.isReserved ? 'Valor reservado' : ''].filter(Boolean).join(' · ')
     return `<tr><td>${escape(entry.purchaseDate || '—')}</td><td><b>${escape(entry.description)}</b>${status ? `<small>${escape(status)}</small>` : ''}</td><td>${escape(entry.cardName)}</td><td>${entry.isRecurring ? 'Assinatura' : entry.installmentCurrent && entry.installmentTotal ? `${entry.installmentCurrent}/${entry.installmentTotal}` : '—'}</td><td>${escape([entry.ownerName, entry.ownerNote].filter(Boolean).join(' · ') || '—')}</td><td class="money">${credit ? '− ' : ''}${money(amount(entry))}</td></tr>`
   }).join('')
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><style>
